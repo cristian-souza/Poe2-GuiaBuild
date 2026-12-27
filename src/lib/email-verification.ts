@@ -44,18 +44,33 @@ export function buildVerificationUrl(
   return `${origin}/verificar-email?${params.toString()}`;
 }
 
+export function shouldMarkOAuthEmailVerified(
+  provider?: string | null,
+  profile?: Record<string, unknown> | null
+): boolean {
+  if (!provider || !profile) return false;
+  if (provider === "google") {
+    return profile.email_verified === true;
+  }
+  if (provider === "discord") {
+    return profile.verified === true;
+  }
+  return false;
+}
+
 function buildIdentifier(email: string): string {
   return `${EMAIL_VERIFICATION_PREFIX}${normalizeEmail(email)}`;
 }
 
 /**
- * Invalida tokens antigos de verificação do e-mail e cria um novo token de uso único (24h).
- * Apenas o hash SHA-256 é salvo no banco; o token bruto retorna para compor o link do e-mail.
+ * Invalida tokens antigos de verificação do e-mail e cria um novo token de uso único (24h)
+ * dentro de uma transação atômica. Apenas o hash SHA-256 é salvo no banco.
  */
 export async function createVerificationTokenForEmail(
-  email: string
+  email: string,
+  dbClient: typeof db = db
 ): Promise<{ rawToken: string; expires: Date }> {
-  if (!db) {
+  if (!dbClient) {
     throw new Error("Banco de dados indisponível para gerar token de verificação.");
   }
 
@@ -63,14 +78,16 @@ export async function createVerificationTokenForEmail(
   const { rawToken, tokenHash } = generateVerificationToken();
   const expires = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
 
-  await db
-    .delete(verificationTokens)
-    .where(eq(verificationTokens.identifier, identifier));
+  await dbClient.transaction(async (tx) => {
+    await tx
+      .delete(verificationTokens)
+      .where(eq(verificationTokens.identifier, identifier));
 
-  await db.insert(verificationTokens).values({
-    identifier,
-    token: tokenHash,
-    expires,
+    await tx.insert(verificationTokens).values({
+      identifier,
+      token: tokenHash,
+      expires,
+    });
   });
 
   return { rawToken, expires };
@@ -81,13 +98,15 @@ export type ConsumeVerificationResult =
   | { ok: false; reason: "invalid_or_expired" | "db_unavailable" };
 
 /**
- * Valida o par (email, rawToken), marca o usuário como verificado e remove o token (uso único).
+ * Valida o par (email, rawToken), remove o token (uso único) e marca o usuário
+ * como verificado dentro de uma única transação.
  */
 export async function consumeVerificationToken(
   email: string,
-  rawToken: string
+  rawToken: string,
+  dbClient: typeof db = db
 ): Promise<ConsumeVerificationResult> {
-  if (!db) {
+  if (!dbClient) {
     return { ok: false, reason: "db_unavailable" };
   }
 
@@ -101,25 +120,32 @@ export async function consumeVerificationToken(
   const tokenHash = hashVerificationToken(cleanToken);
   const now = new Date();
 
-  const deletedRows = await db
-    .delete(verificationTokens)
-    .where(
-      and(
-        eq(verificationTokens.identifier, identifier),
-        eq(verificationTokens.token, tokenHash),
-        gt(verificationTokens.expires, now)
+  return dbClient.transaction(async (tx) => {
+    const deletedRows = await tx
+      .delete(verificationTokens)
+      .where(
+        and(
+          eq(verificationTokens.identifier, identifier),
+          eq(verificationTokens.token, tokenHash),
+          gt(verificationTokens.expires, now)
+        )
       )
-    )
-    .returning({ identifier: verificationTokens.identifier });
+      .returning({ identifier: verificationTokens.identifier });
 
-  if (deletedRows.length === 0) {
-    return { ok: false, reason: "invalid_or_expired" };
-  }
+    if (deletedRows.length === 0) {
+      return { ok: false, reason: "invalid_or_expired" };
+    }
 
-  await db
-    .update(users)
-    .set({ emailVerified: now })
-    .where(eq(users.email, normalizedEmail));
+    const updatedUsers = await tx
+      .update(users)
+      .set({ emailVerified: now })
+      .where(eq(users.email, normalizedEmail))
+      .returning({ id: users.id });
 
-  return { ok: true };
+    if (updatedUsers.length === 0) {
+      return { ok: false, reason: "invalid_or_expired" };
+    }
+
+    return { ok: true };
+  });
 }

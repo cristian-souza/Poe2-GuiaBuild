@@ -71,13 +71,10 @@ export async function POST(request: Request) {
       });
 
       if (!emailResult.ok) {
-        return NextResponse.json(
-          {
-            error:
-              "Não foi possível enviar o e-mail de confirmação no momento. Tente novamente em instantes.",
-          },
-          { status: 502 }
-        );
+        console.error("[resend-verification] falha ao enviar via Resend:", {
+          statusCode: emailResult.statusCode,
+          error: emailResult.error,
+        });
       }
     }
 

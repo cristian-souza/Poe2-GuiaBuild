@@ -2,8 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildVerificationUrl,
+  consumeVerificationToken,
   generateVerificationToken,
   hashVerificationToken,
+  shouldMarkOAuthEmailVerified,
 } from "../email-verification";
 import { sendVerificationEmail } from "../email-service";
 
@@ -131,5 +133,97 @@ describe("email-service (Resend)", () => {
       { apiKey: "", nodeEnv: "production" }
     );
     assert.equal(prodResult.ok, false);
+  });
+});
+
+describe("oauth email verification gate", () => {
+  it("autoriza marcação apenas para Google (email_verified=true) e Discord (verified=true)", () => {
+    assert.equal(
+      shouldMarkOAuthEmailVerified("google", { email_verified: true }),
+      true
+    );
+    assert.equal(
+      shouldMarkOAuthEmailVerified("google", { email_verified: false }),
+      false
+    );
+    assert.equal(shouldMarkOAuthEmailVerified("google", undefined), false);
+
+    assert.equal(
+      shouldMarkOAuthEmailVerified("discord", { verified: true }),
+      true
+    );
+    assert.equal(
+      shouldMarkOAuthEmailVerified("discord", { verified: false }),
+      false
+    );
+    assert.equal(
+      shouldMarkOAuthEmailVerified("credentials", { email_verified: true }),
+      false
+    );
+  });
+});
+
+describe("consumeVerificationToken (transacional e uso único)", () => {
+  it("rejeita token com formato inválido sem acessar o banco", async () => {
+    let txCalled = false;
+    const fakeDb = {
+      transaction: async () => {
+        txCalled = true;
+        return { ok: true as const };
+      },
+    };
+    const res = await consumeVerificationToken("user@example.com", "curto", fakeDb as never);
+    assert.deepEqual(res, { ok: false, reason: "invalid_or_expired" });
+    assert.equal(txCalled, false);
+  });
+
+  it("executa delete + update dentro de uma transação e falha se nenhum usuário for atualizado", async () => {
+    const validToken = "a".repeat(64);
+    let txCalls = 0;
+
+    const makeFakeDb = (deletedCount: number, updatedUsersCount: number) => ({
+      transaction: async <T,>(fn: (tx: unknown) => Promise<T>): Promise<T> => {
+        txCalls += 1;
+        const tx = {
+          delete: () => ({
+            where: () => ({
+              returning: async () =>
+                Array.from({ length: deletedCount }, () => ({ identifier: "x" })),
+            }),
+          }),
+          update: () => ({
+            set: () => ({
+              where: () => ({
+                returning: async () =>
+                  Array.from({ length: updatedUsersCount }, () => ({ id: "u1" })),
+              }),
+            }),
+          }),
+        };
+        return fn(tx);
+      },
+    });
+
+    const expiredRes = await consumeVerificationToken(
+      "user@example.com",
+      validToken,
+      makeFakeDb(0, 1) as never
+    );
+    assert.deepEqual(expiredRes, { ok: false, reason: "invalid_or_expired" });
+
+    const missingUserRes = await consumeVerificationToken(
+      "user@example.com",
+      validToken,
+      makeFakeDb(1, 0) as never
+    );
+    assert.deepEqual(missingUserRes, { ok: false, reason: "invalid_or_expired" });
+
+    const okRes = await consumeVerificationToken(
+      "user@example.com",
+      validToken,
+      makeFakeDb(1, 1) as never
+    );
+    assert.deepEqual(okRes, { ok: true });
+    assert.equal(txCalls, 3);
   });
 });

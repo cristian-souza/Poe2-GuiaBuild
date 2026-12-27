@@ -7,6 +7,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, sessions, users, verificationTokens } from "@/db/schema";
 import { verifyPassword } from "@/lib/password";
+import { shouldMarkOAuthEmailVerified } from "@/lib/email-verification";
 
 export class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_not_verified";
@@ -94,24 +95,26 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: {
     strategy: "jwt",
   },
-  callbacks: {
-    async signIn({ user, account }) {
+  events: {
+    async signIn({ user, account, profile }) {
       if (
-        account?.provider &&
-        account.provider !== "credentials" &&
         db &&
-        user?.email
+        user?.id &&
+        shouldMarkOAuthEmailVerified(
+          account?.provider,
+          profile as Record<string, unknown> | undefined
+        )
       ) {
-        const normalized = user.email.trim().toLowerCase();
         await db
           .update(users)
           .set({ emailVerified: new Date() })
-          .where(and(eq(users.email, normalized), isNull(users.emailVerified)))
+          .where(and(eq(users.id, user.id), isNull(users.emailVerified)))
           .catch(() => {});
       }
-      return true;
     },
-    async jwt({ token, user, trigger, session }) {
+  },
+  callbacks: {
+    async jwt({ token, user, account, profile, trigger, session }) {
       if (user) {
         token.sub = user.id;
         token.name = user.name;
@@ -124,7 +127,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.username = user.username ?? null;
         token.role = user.role ?? "user";
         token.isVerifiedCreator = Boolean(user.isVerifiedCreator);
-        token.isEmailVerified = Boolean(user.isEmailVerified ?? true);
+        token.isEmailVerified = Boolean(
+          user.isEmailVerified ??
+            shouldMarkOAuthEmailVerified(
+              account?.provider,
+              profile as Record<string, unknown> | undefined
+            )
+        );
       }
 
       if (trigger === "update" && session?.user) {
