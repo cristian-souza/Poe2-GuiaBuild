@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { BookOpen, ExternalLink, Wrench } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import {
+  Poe2ForgeToolsIcon,
+  Poe2GrimoireIcon,
+} from "@/components/poe2/poe2-icons";
 
 export const metadata: Metadata = {
   title: "Glossário PT-BR/EN & Ferramentas de Path of Exile 2",
@@ -104,8 +108,8 @@ export default function ToolsAndGlossaryPage() {
 
       {/* Glossário */}
       <section className="space-y-4">
-        <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#f2bf43]">
-          <BookOpen className="h-5 w-5" />
+        <h2 className="flex items-center gap-2.5 font-display text-lg font-bold text-[#f2bf43]">
+          <Poe2GrimoireIcon className="h-6 w-6 shrink-0" />
           Glossário de Mecânicas (PT-BR ↔ EN)
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -132,8 +136,8 @@ export default function ToolsAndGlossaryPage() {
 
       {/* Diretório de Ferramentas */}
       <section className="space-y-4">
-        <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#fc7c00]">
-          <Wrench className="h-5 w-5" />
+        <h2 className="flex items-center gap-2.5 font-display text-lg font-bold text-[#fc7c00]">
+          <Poe2ForgeToolsIcon className="h-6 w-6 shrink-0" />
           Diretório de Ferramentas da Comunidade
         </h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

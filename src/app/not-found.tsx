@@ -1,11 +1,20 @@
 import Link from "next/link";
-import { Compass, Home, Shield } from "lucide-react";
+import { Home, Shield } from "lucide-react";
+import { BrandLogoMark } from "@/components/layout/brand-logo";
 
 export default function NotFound() {
   return (
     <section className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#f2bf43]/35 bg-[#f2bf43]/10 text-[#f2bf43]">
-        <Compass className="h-7 w-7" />
+      <div className="relative mb-5 flex h-20 w-20 items-center justify-center">
+        <span
+          aria-hidden="true"
+          className="animate-brand-aura pointer-events-none absolute inset-0 rounded-full bg-gradient-to-br from-[#f2bf43]/30 via-[#fc7c00]/25 to-[#e03e48]/25 blur-xl"
+        />
+        <span
+          aria-hidden="true"
+          className="animate-brand-orbit pointer-events-none absolute inset-0 rounded-full border border-dashed border-[#f2bf43]/30"
+        />
+        <BrandLogoMark className="animate-brand-float relative h-16 w-16 drop-shadow-[0_6px_18px_rgba(252,124,0,0.32)]" />
       </div>
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#f2bf43]">
         Erro 404 • Rota Perdida em Wraeclast

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Trophy } from "lucide-react";
 import { getAllBuilds, getCurrentPatch } from "@/lib/builds-repository";
 import { RankingHubClient } from "@/components/poe2/ranking-hub-client";
+import { Poe2CrownCrestIcon } from "@/components/poe2/poe2-icons";
 
 export const dynamic = "force-dynamic";
 
@@ -21,8 +21,8 @@ export default async function TierListPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-md border border-[#f2bf43]/40 bg-[#f2bf43]/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-[#f2bf43]">
-            <Trophy className="h-3.5 w-3.5" />
+          <div className="inline-flex items-center gap-2 rounded-md border border-[#f2bf43]/40 bg-[#f2bf43]/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-[#f2bf43]">
+            <Poe2CrownCrestIcon className="h-4 w-4 shrink-0" />
             Patch {patch.code} — {patch.name}
           </div>
           <h1 className="font-display text-2xl font-extrabold text-white sm:text-3xl">

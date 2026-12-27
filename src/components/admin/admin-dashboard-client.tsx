@@ -22,6 +22,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { BrandLogoMark } from "@/components/layout/brand-logo";
 import type {
   AdminBuildRow,
   AdminOverviewPayload,
@@ -328,8 +329,18 @@ export function AdminDashboardClient({
       {/* Cabeçalho do Painel */}
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#f2bf43]/25 bg-gradient-to-r from-[#232333] via-[#1c1c2c] to-[#131320] p-5 sm:p-6">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#f2bf43] to-[#fc7c00] text-[#12121f] shadow-lg shadow-[#fc7c00]/20">
-            <Shield className="h-6 w-6" />
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="animate-brand-aura pointer-events-none absolute inset-0 rounded-xl bg-[#fc7c00]/25 blur-md"
+            />
+            <BrandLogoMark className="relative h-12 w-12 drop-shadow-[0_2px_10px_rgba(242,191,67,0.28)]" />
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[#f2bf43]/60 bg-[#12121f] text-[#f2bf43] shadow-sm"
+            >
+              <Shield className="h-3 w-3" />
+            </span>
           </div>
           <div>
             <h1 className="font-display text-xl font-extrabold text-white sm:text-2xl">

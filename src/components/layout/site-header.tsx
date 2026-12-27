@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { Flame, LogIn, User } from "lucide-react";
+import { LogIn, User } from "lucide-react";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { BrandLogo } from "./brand-logo";
 import { CommandSearch } from "./command-search";
 import { HeaderNav } from "./header-nav";
 import {
@@ -76,19 +77,10 @@ export async function SiteHeader() {
         <div className="flex min-w-0 items-center gap-4 xl:gap-5">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2.5 font-display text-base font-bold tracking-tight text-white sm:text-lg"
+            aria-label="PoE2 GuiaBuild — Página inicial"
+            className="flex shrink-0 items-center"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#f2bf43] to-[#fc7c00] text-[#12121f] shadow-md shadow-[#fc7c00]/20">
-              <Flame className="h-5 w-5" />
-            </span>
-            <span className="flex flex-col leading-none whitespace-nowrap">
-              <span>
-                PoE2 <span className="text-[#f2bf43]">GuiaBuild</span>
-              </span>
-              <span className="mt-0.5 font-sans text-[10px] font-medium uppercase tracking-widest text-[#a9a9b8]">
-                Brasil • Patch {patch.code}
-              </span>
-            </span>
+            <BrandLogo patchCode={patch.code} />
           </Link>
 
           <HeaderNav items={NAV_ITEMS} variant="desktop" />

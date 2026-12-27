@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
 import { auth } from "@/auth";
 import { requireAdminSession } from "@/lib/admin-auth";
 import { getAdminOverviewData } from "@/lib/admin-queries";
 import { AdminDashboardClient } from "@/components/admin/admin-dashboard-client";
+import { Poe2AlertCrestIcon } from "@/components/poe2/poe2-icons";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,13 @@ export default async function AdminPage() {
     return (
       <div className="mx-auto max-w-lg py-12">
         <div className="rounded-2xl border border-[#ef4444]/40 bg-[#232333] p-6 text-center shadow-2xl sm:p-8">
-          <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-[#f87171]" />
+          <div className="relative mx-auto mb-3.5 flex h-14 w-14 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="animate-brand-aura pointer-events-none absolute inset-0 rounded-full bg-[#e03e48]/30 blur-lg"
+            />
+            <Poe2AlertCrestIcon className="relative h-12 w-12 drop-shadow-[0_4px_12px_rgba(224,62,72,0.35)]" />
+          </div>
           <h1 className="font-display text-xl font-extrabold text-white">
             {gate.status === 503
               ? "Banco de dados indisponível"

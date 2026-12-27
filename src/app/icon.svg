@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#2a243d" />
+      <stop offset="65%" stop-color="#171626" />
+      <stop offset="100%" stop-color="#0e0e19" />
+    </radialGradient>
+    <linearGradient id="gold" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff1b8" />
+      <stop offset="35%" stop-color="#f2bf43" />
+      <stop offset="75%" stop-color="#fc7c00" />
+      <stop offset="100%" stop-color="#9c4808" />
+    </linearGradient>
+    <linearGradient id="flame" x1="32" y1="10" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff4bd" />
+      <stop offset="35%" stop-color="#f2bf43" />
+      <stop offset="72%" stop-color="#fc7c00" />
+      <stop offset="100%" stop-color="#d9323d" />
+    </linearGradient>
+    <linearGradient id="gemTop" x1="26" y1="27" x2="38" y2="41" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff8d6" />
+      <stop offset="55%" stop-color="#f2bf43" />
+      <stop offset="100%" stop-color="#e8740c" />
+    </linearGradient>
+    <linearGradient id="gemBot" x1="32" y1="36" x2="38" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fc7c00" />
+      <stop offset="100%" stop-color="#b8202c" />
+    </linearGradient>
+  </defs>
+
+  <!-- Escudo octogonal com borda dourada reforçada para legibilidade em 16x16 e 32x32 -->
+  <path
+    d="M19.5 3.5H44.5L60.5 19.5V44.5L44.5 60.5H19.5L3.5 44.5V19.5L19.5 3.5Z"
+    fill="url(#bg)"
+    stroke="url(#gold)"
+    stroke-width="4"
+    stroke-linejoin="round"
+  />
+
+  <!-- Nós cardeais da árvore de passivas -->
+  <circle cx="32" cy="9.5" r="2.2" fill="#f2bf43" />
+  <circle cx="32" cy="54.5" r="2.2" fill="#fc7c00" />
+  <circle cx="9.5" cy="32" r="2" fill="#f2bf43" />
+  <circle cx="54.5" cy="32" r="2" fill="#f2bf43" />
+
+  <!-- Chama estilizada de alto contraste -->
+  <path
+    d="M32.4 11C33 17.8 27.3 21.6 26.4 27C26 29.8 27.3 32 28.2 33.3C24.8 31.4 23 27.8 23.3 23.4C18.3 27.4 16.4 33.6 17.8 39.8C19.3 46.8 25.1 52 32.1 52.2C39.8 52.4 46.2 46.8 46.8 39C47.4 32.4 44 26.6 40 23C40.2 26.3 38.9 28.9 37 30.4C39.1 24.1 37.6 16.1 32.4 11Z"
+    fill="url(#flame)"
+  />
+
+  <!-- Gema facetada central -->
+  <path
+    d="M32 27.5L39 37.8L32 48.2L25 37.8L32 27.5Z"
+    fill="#161424"
+    stroke="#fff4c4"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+  />
+  <path d="M32 29.2L32 37.8L26.5 37.8L32 29.2Z" fill="url(#gemTop)" />
+  <path d="M32 29.2L37.5 37.8L32 37.8L32 29.2Z" fill="#f2bf43" />
+  <path d="M26.5 37.8L32 37.8L32 46.4L26.5 37.8Z" fill="#e86a12" />
+  <path d="M32 37.8L37.5 37.8L32 46.4L32 37.8Z" fill="url(#gemBot)" />
+  <path d="M32 32.6L34 37.6L32 42L30 37.6L32 32.6Z" fill="#fffbe6" fill-opacity="0.88" />
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#2a243d" />
+      <stop offset="65%" stop-color="#171626" />
+      <stop offset="100%" stop-color="#0e0e19" />
+    </radialGradient>
+    <linearGradient id="gold" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff1b8" />
+      <stop offset="32%" stop-color="#f2bf43" />
+      <stop offset="72%" stop-color="#fc7c00" />
+      <stop offset="100%" stop-color="#9c4808" />
+    </linearGradient>
+    <linearGradient id="goldInner" x1="14" y1="12" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2bf43" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#fc7c00" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#f2bf43" stop-opacity="0.55" />
+    </linearGradient>
+    <linearGradient id="flameOuter" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff2b2" />
+      <stop offset="35%" stop-color="#f2bf43" />
+      <stop offset="72%" stop-color="#fc7c00" />
+      <stop offset="100%" stop-color="#d9323d" />
+    </linearGradient>
+    <linearGradient id="flameInner" x1="32" y1="20" x2="32" y2="49" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="40%" stop-color="#ffe58f" />
+      <stop offset="100%" stop-color="#fc7c00" />
+    </linearGradient>
+    <linearGradient id="gemTop" x1="26" y1="28" x2="38" y2="41" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff8d6" />
+      <stop offset="55%" stop-color="#f2bf43" />
+      <stop offset="100%" stop-color="#e8740c" />
+    </linearGradient>
+    <linearGradient id="gemBottom" x1="32" y1="35" x2="38" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fc7c00" />
+      <stop offset="100%" stop-color="#b8202c" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="54%" r="42%">
+      <stop offset="0%" stop-color="#fc7c00" stop-opacity="0.38" />
+      <stop offset="60%" stop-color="#f2bf43" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#12121f" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <path
+    d="M20.5 4.5H43.5L59.5 20.5V43.5L43.5 59.5H20.5L4.5 43.5V20.5L20.5 4.5Z"
+    fill="url(#bg)"
+    stroke="url(#gold)"
+    stroke-width="2.4"
+    stroke-linejoin="round"
+  />
+  <circle cx="32" cy="34" r="22" fill="url(#glow)" />
+  <path
+    d="M22.5 9.2H41.5L54.8 22.5V41.5L41.5 54.8H22.5L9.2 41.5V22.5L22.5 9.2Z"
+    stroke="url(#goldInner)"
+    stroke-width="1.15"
+    stroke-linejoin="round"
+  />
+  <circle cx="32" cy="32" r="20.5" stroke="#f2bf43" stroke-opacity="0.22" stroke-width="0.9" stroke-dasharray="3 3" />
+  <circle cx="32" cy="9.2" r="2" fill="#f2bf43" />
+  <circle cx="32" cy="54.8" r="2" fill="#fc7c00" />
+  <circle cx="9.2" cy="32" r="1.8" fill="#f2bf43" fill-opacity="0.85" />
+  <circle cx="54.8" cy="32" r="1.8" fill="#f2bf43" fill-opacity="0.85" />
+
+  <path
+    d="M32.4 12.2C32.9 18.6 27.6 22.1 26.8 27.2C26.4 29.8 27.6 31.8 28.4 33C25.3 31.3 23.6 27.9 23.9 23.8C19.3 27.6 17.5 33.4 18.8 39.2C20.2 45.7 25.6 50.6 32.1 50.8C39.2 51 45.2 45.7 45.8 38.4C46.3 32.2 43.1 26.8 39.4 23.4C39.6 26.5 38.4 28.9 36.6 30.3C38.6 24.4 37.2 16.9 32.4 12.2Z"
+    fill="url(#flameOuter)"
+  />
+  <path
+    d="M32.2 21.8C34.8 26.3 36.1 29.8 35.4 33.7C37.1 32.5 38.4 30.6 38.8 28.5C41.4 31.8 42.3 36.1 41.3 40.3C40.1 45.2 36.3 48.3 32 48.3C27.5 48.3 23.7 45 22.9 40.2C22.2 36.3 23.7 32.2 26.2 29.6C26 32.1 27.2 34.1 28.9 35.1C28.4 30.4 30.2 25.4 32.2 21.8Z"
+    fill="url(#flameInner)"
+    fill-opacity="0.88"
+  />
+  <path
+    d="M32 28.2L38.4 37.6L32 47.4L25.6 37.6L32 28.2Z"
+    fill="#161424"
+    stroke="#fff3c4"
+    stroke-width="1.2"
+    stroke-linejoin="round"
+  />
+  <path d="M32 29.6L32 37.6L26.9 37.6L32 29.6Z" fill="url(#gemTop)" />
+  <path d="M32 29.6L37.1 37.6L32 37.6L32 29.6Z" fill="#f2bf43" fill-opacity="0.9" />
+  <path d="M26.9 37.6L32 37.6L32 45.8L26.9 37.6Z" fill="#e86a12" />
+  <path d="M32 37.6L37.1 37.6L32 45.8L32 37.6Z" fill="url(#gemBottom)" />
+  <path d="M32 32.5L33.9 37.4L32 41.6L30.1 37.4L32 32.5Z" fill="#fffbe6" fill-opacity="0.82" />
+  <circle cx="22.5" cy="19.5" r="1.15" fill="#ffe58f" fill-opacity="0.9" />
+  <circle cx="42.5" cy="18.2" r="1" fill="#f2bf43" fill-opacity="0.85" />
+</svg>

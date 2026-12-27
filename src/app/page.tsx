@@ -1,13 +1,12 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { BrandLogoMark } from "@/components/layout/brand-logo";
 import {
-  ArrowRight,
-  BookOpen,
-  Crown,
-  Flame,
-  Shield,
-  Sparkles,
-  Trophy,
-} from "lucide-react";
+  Poe2CrownCrestIcon,
+  Poe2GrimoireIcon,
+  Poe2RelicGemIcon,
+  Poe2ShieldCrestIcon,
+} from "@/components/poe2/poe2-icons";
 import {
   BEGINNER_GUIDES,
   POE_CLASSES,
@@ -46,45 +45,58 @@ export default async function HomePage() {
           className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#f2bf43]/10 blur-3xl"
         />
 
-        <div className="relative max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#f2bf43]/35 bg-[#f2bf43]/10 px-3 py-1 text-xs font-semibold text-[#f2bf43]">
-            <Flame className="h-3.5 w-3.5" />
-            Patch {patch.code} — {patch.name}
+        <div className="relative flex items-center justify-between gap-8">
+          <div className="max-w-3xl space-y-4">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#f2bf43]/35 bg-[#12121f]/70 px-3 py-1 text-xs font-semibold text-[#f2bf43] shadow-inner shadow-[#fc7c00]/10">
+              <BrandLogoMark className="h-4 w-4 shrink-0" />
+              Patch {patch.code} — {patch.name}
+            </div>
+
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+              Builds, Árvores de Passivas e Guias de{" "}
+              <span className="text-[#f2bf43]">Path of Exile 2</span>
+            </h1>
+
+            <p className="text-sm leading-relaxed text-[#ceced6] sm:text-base">
+              Guias completos em <strong>Português (pt-BR)</strong> com os{" "}
+              <strong>nomes oficiais em inglês lado a lado</strong> para copiar
+              e buscar direto no Trade. Explore League Starters, setups de
+              Endgame, gemas de Espírito e árvore interativa.
+            </p>
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href="/builds"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#f2bf43] px-5 py-3 text-sm font-bold text-[#12121f] shadow-lg shadow-[#f2bf43]/20 transition hover:bg-[#f5cb62]"
+              >
+                Explorar Builds
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/starter-builds"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#232333] px-5 py-3 text-sm font-semibold text-white transition hover:border-[#f2bf43]/50 hover:bg-[#363647]"
+              >
+                Builds Iniciantes {patch.code}
+              </Link>
+              <Link
+                href="/tier-list"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#1b1b2b] px-5 py-3 text-sm font-semibold text-[#ceced6] transition hover:border-[#f2bf43]/40 hover:text-white"
+              >
+                <Poe2CrownCrestIcon className="h-4 w-4 shrink-0" />
+                Ranking Atual
+              </Link>
+            </div>
           </div>
 
-          <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-            Builds, Árvores de Passivas e Guias de{" "}
-            <span className="text-[#f2bf43]">Path of Exile 2</span>
-          </h1>
-
-          <p className="text-sm leading-relaxed text-[#ceced6] sm:text-base">
-            Guias completos em <strong>Português (pt-BR)</strong> com os{" "}
-            <strong>nomes oficiais em inglês lado a lado</strong> para copiar e
-            buscar direto no Trade. Explore League Starters, setups de Endgame,
-            gemas de Espírito e árvore interativa.
-          </p>
-
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              href="/builds"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#f2bf43] px-5 py-3 text-sm font-bold text-[#12121f] shadow-lg shadow-[#f2bf43]/20 transition hover:bg-[#f5cb62]"
-            >
-              Explorar Builds
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/starter-builds"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#232333] px-5 py-3 text-sm font-semibold text-white transition hover:border-[#f2bf43]/50 hover:bg-[#363647]"
-            >
-              Builds Iniciantes {patch.code}
-            </Link>
-            <Link
-              href="/tier-list"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#1b1b2b] px-5 py-3 text-sm font-semibold text-[#ceced6] transition hover:border-white/30 hover:text-white"
-            >
-              <Trophy className="h-4 w-4 text-[#f2bf43]" />
-              Ranking Atual
-            </Link>
+          {/* Emblema monumental decorativo no Hero (desktop) */}
+          <div
+            aria-hidden="true"
+            className="relative hidden shrink-0 items-center justify-center lg:flex lg:h-52 lg:w-52"
+          >
+            <span className="animate-brand-aura pointer-events-none absolute inset-4 rounded-full bg-gradient-to-br from-[#f2bf43]/25 via-[#fc7c00]/20 to-[#e03e48]/15 blur-2xl" />
+            <span className="animate-brand-orbit pointer-events-none absolute inset-1 rounded-full border border-dashed border-[#f2bf43]/25" />
+            <span className="pointer-events-none absolute inset-5 rounded-full border border-[#f2bf43]/15 bg-[#12121f]/50" />
+            <BrandLogoMark className="animate-brand-float relative h-32 w-32 drop-shadow-[0_10px_28px_rgba(252,124,0,0.32)]" />
           </div>
         </div>
       </section>
@@ -143,8 +155,8 @@ export default async function HomePage() {
             className="group flex items-center justify-between rounded-xl border border-[#f2bf43]/30 bg-gradient-to-r from-[#232333] to-[#2c2536] p-5 transition hover:border-[#f2bf43]"
           >
             <div>
-              <p className="flex items-center gap-1.5 font-display text-base font-bold text-white group-hover:text-[#f2bf43]">
-                <Shield className="h-4 w-4 text-[#f2bf43]" />
+              <p className="flex items-center gap-2 font-display text-base font-bold text-white group-hover:text-[#f2bf43]">
+                <Poe2ShieldCrestIcon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 Builds Verificadas
               </p>
               <p className="mt-1 text-xs text-[#a9a9b8]">
@@ -192,8 +204,8 @@ export default async function HomePage() {
             className="group flex items-center justify-between rounded-xl border border-white/10 bg-gradient-to-r from-[#232333] to-[#232b3b] p-5 transition hover:border-[#38bdf8]/60"
           >
             <div>
-              <p className="flex items-center gap-1.5 font-display text-base font-bold text-white group-hover:text-[#38bdf8]">
-                <BookOpen className="h-4 w-4 text-[#38bdf8]" />
+              <p className="flex items-center gap-2 font-display text-base font-bold text-white group-hover:text-[#38bdf8]">
+                <Poe2GrimoireIcon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 Guias & Progressão
               </p>
               <p className="mt-1 text-xs text-[#a9a9b8]">
@@ -233,8 +245,8 @@ export default async function HomePage() {
             className="group flex items-center justify-between rounded-xl border border-[#fc7c00]/30 bg-gradient-to-r from-[#232333] to-[#322229] p-5 transition hover:border-[#fc7c00]"
           >
             <div>
-              <p className="flex items-center gap-1.5 font-display text-base font-bold text-white group-hover:text-[#fc7c00]">
-                <Crown className="h-4 w-4 text-[#fc7c00]" />
+              <p className="flex items-center gap-2 font-display text-base font-bold text-white group-hover:text-[#fc7c00]">
+                <Poe2CrownCrestIcon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 Meta {patch.code} & Ranking
               </p>
               <p className="mt-1 text-xs text-[#a9a9b8]">
@@ -328,8 +340,8 @@ export default async function HomePage() {
       {/* Banner Catálogo de Itens Únicos */}
       <section className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#af6025]/45 bg-gradient-to-r from-[#232333] via-[#2b2025] to-[#1b1b2b] p-6 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#af6025]">
-            <Sparkles className="h-4 w-4" />
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#d97736]">
+            <Poe2RelicGemIcon className="h-5 w-5 shrink-0" />
             Catálogo Bilíngue (PT-BR + EN)
           </p>
           <h2 className="font-display text-xl font-bold text-white">

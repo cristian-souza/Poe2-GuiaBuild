@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ExternalLink, Flame } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { BrandLogo } from "./brand-logo";
 import { OFFICIAL_COMMUNITY_LINKS } from "@/data/poe2-catalog";
 
 export function SiteFooter() {
@@ -7,12 +8,9 @@ export function SiteFooter() {
     <footer className="mt-16 border-t border-white/10 bg-[#1b1b2b]">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div className="space-y-3">
-          <div className="flex items-center gap-2 font-display text-base font-bold text-white">
-            <Flame className="h-5 w-5 text-[#f2bf43]" />
-            <span>
-              PoE2 <span className="text-[#f2bf43]">GuiaBuild</span>
-            </span>
-          </div>
+          <Link href="/" className="inline-flex items-center">
+            <BrandLogo compact />
+          </Link>
           <p className="text-xs leading-relaxed text-[#a9a9b8]">
             Hub brasileiro de builds, árvores de passivas interativas, gemas e
             equipamentos para Path of Exile 2 — com nomes oficiais em inglês

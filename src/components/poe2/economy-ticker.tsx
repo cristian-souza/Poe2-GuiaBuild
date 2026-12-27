@@ -1,7 +1,8 @@
-import { TrendingDown, TrendingUp, Coins } from "lucide-react";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import type { Poe2EconomySnapshot } from "@/lib/poe2-api";
 import { getCurrencyIconUrls } from "@/lib/poe2-assets";
 import { GameAssetImage } from "./game-asset-image";
+import { Poe2OrbIcon } from "./poe2-icons";
 
 export function EconomyTicker({
   economy,
@@ -15,7 +16,7 @@ export function EconomyTicker({
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Coins className="h-4 w-4 text-[#f2bf43]" />
+          <Poe2OrbIcon className="h-5 w-5 shrink-0 drop-shadow-[0_0_6px_rgba(242,191,67,0.35)]" />
           <h2 className="font-display text-sm font-bold uppercase tracking-wider text-white">
             Economia PoE 2 — Currency Exchange
           </h2>

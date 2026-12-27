@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, Home, RotateCcw } from "lucide-react";
+import { Home, RotateCcw } from "lucide-react";
+import { Poe2AlertCrestIcon } from "@/components/poe2/poe2-icons";
 
 export default function GlobalError({
   error,
@@ -17,8 +18,12 @@ export default function GlobalError({
 
   return (
     <section className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#e03e48]/40 bg-[#e03e48]/15 text-[#f87171]">
-        <AlertTriangle className="h-7 w-7" />
+      <div className="relative mb-5 flex h-16 w-16 items-center justify-center">
+        <span
+          aria-hidden="true"
+          className="animate-brand-aura pointer-events-none absolute inset-0 rounded-full bg-[#e03e48]/35 blur-xl"
+        />
+        <Poe2AlertCrestIcon className="animate-brand-float relative h-14 w-14 drop-shadow-[0_6px_16px_rgba(224,62,72,0.35)]" />
       </div>
       <p className="font-mono text-xs font-semibold uppercase tracking-widest text-[#f87171]">
         Erro Inesperado
