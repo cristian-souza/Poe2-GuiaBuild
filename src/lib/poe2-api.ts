@@ -10,6 +10,13 @@
  * - Currency Exchange (https://web.poecdn.com/api/currency-exchange/poe2)
  */
 
+import {
+  getSnapshotFromDb,
+  parseCurrencyExchangeMarkets,
+  upsertSnapshotInDb,
+  type GggCurrencyMarket,
+} from "@/lib/snapshots-repository";
+
 const POE_API_BASE = "https://api.pathofexile.com";
 const POE_OAUTH_BASE = "https://www.pathofexile.com/oauth";
 const POE_CURRENCY_EXCHANGE_URL =
@@ -274,25 +281,37 @@ export async function fetchPoe2CurrencyExchange(): Promise<Poe2EconomySnapshot> 
 
     if (res.ok) {
       const json = (await res.json()) as {
-        markets?: {
-          league?: string;
-          market_id?: string;
-          volume_traded?: Record<string, number>;
-          lowest_ratio?: Record<string, number>;
-        }[];
+        markets?: GggCurrencyMarket[];
       };
 
       if (Array.isArray(json.markets) && json.markets.length > 0) {
-        return {
-          source: "reference-fallback",
-          league: json.markets[0]?.league ?? "Conquerors of Wraeclast (1.0)",
-          updatedAt: new Date().toISOString(),
-          rates: FALLBACK_RATES,
-        };
+        const parsed = parseCurrencyExchangeMarkets(json.markets);
+        if (parsed) {
+          const liveSnapshot: Poe2EconomySnapshot = {
+            source: "ggg-live",
+            league: parsed.league,
+            updatedAt: new Date().toISOString(),
+            rates: parsed.rates,
+          };
+          void upsertSnapshotInDb("economy", {
+            league: liveSnapshot.league,
+            source: "ggg-live",
+            payload: liveSnapshot,
+          });
+          return liveSnapshot;
+        }
       }
     }
   } catch {
-    // Fallback silencioso quando offline ou feed indisponível
+    // Fallback para último snapshot salvo no PostgreSQL ou taxas de referência
+  }
+
+  const cachedDb = await getSnapshotFromDb<Poe2EconomySnapshot>("economy");
+  if (cachedDb?.payload?.rates?.length) {
+    return {
+      ...cachedDb.payload,
+      updatedAt: cachedDb.updatedAt,
+    };
   }
 
   return {
@@ -353,7 +372,7 @@ export async function fetchPoe2EndgameCastles(
         factionCounts[c.faction] = (factionCounts[c.faction] ?? 0) + 1;
       }
 
-      return {
+      const liveCastles: EndgameCastlesSnapshot = {
         source: "ggg-live",
         league,
         updatedAt: new Date().toISOString(),
@@ -361,9 +380,25 @@ export async function fetchPoe2EndgameCastles(
         factionCounts,
         castles,
       };
+      if (castles.length > 0) {
+        void upsertSnapshotInDb("castles", {
+          league,
+          source: "ggg-live",
+          payload: liveCastles,
+        });
+      }
+      return liveCastles;
     }
   } catch {
-    // Fallback offline
+    // Fallback para último snapshot salvo no PostgreSQL
+  }
+
+  const cachedDb = await getSnapshotFromDb<EndgameCastlesSnapshot>("castles");
+  if (cachedDb?.payload?.castles?.length) {
+    return {
+      ...cachedDb.payload,
+      updatedAt: cachedDb.updatedAt,
+    };
   }
 
   return {
