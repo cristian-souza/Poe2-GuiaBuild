@@ -10,7 +10,32 @@
 
 import type { GearSlotRecommendation } from "@/data/sample-builds";
 import type { ActStageId } from "@/data/poe2-acts-guide";
+import overrideToBaseGameIdMap from "@/data/generated/poe2-override-to-base-gameid.json";
+import nodeIdToGameIdMap from "@/data/generated/poe2-nodeid-to-gameid.json";
+import gemMetadataMapJson from "@/data/generated/poe2-gem-metadata-map.json";
 import { createZipArchive } from "@/lib/zip-builder";
+
+const OVERRIDE_TO_BASE_PASSIVE_ID = overrideToBaseGameIdMap as Record<
+  string,
+  string
+>;
+
+const NODE_ID_TO_BASE_GAME_ID = nodeIdToGameIdMap as Record<string, string>;
+
+const OFFICIAL_GEM_METADATA_MAP = gemMetadataMapJson as Record<string, string>;
+
+/**
+ * Converte IDs numéricos da árvore (ex.: "10192") ou IDs de `skillOverrides`
+ * (ex.: `witch_start2`, `spell_and_minion_damage1`) para o `gameId` do nó base
+ * da árvore (ex.: `sorcerer_start2`, `spells18`), que é o identificador exigido
+ * pelo In-Game Build Planner do Path of Exile 2.
+ */
+export function normalizeOfficialPassiveGameId(rawId: string): string {
+  const trimmed = rawId.trim();
+  if (!trimmed) return "";
+  const fromNumeric = NODE_ID_TO_BASE_GAME_ID[trimmed] ?? trimmed;
+  return OVERRIDE_TO_BASE_PASSIVE_ID[fromNumeric] ?? fromNumeric;
+}
 
 export interface Poe2BuildPassiveObject {
   id: string;
@@ -31,11 +56,14 @@ export interface Poe2BuildActStageData {
 
 export interface Poe2BuildSkillSupportEntry {
   id: string;
+  level_interval?: [number, number] | number;
+  additional_text?: string;
 }
 
 export interface Poe2BuildSkillObject {
   id: string;
   level_interval?: [number, number] | number;
+  additional_text?: string;
   support_skills?: Poe2BuildSkillSupportEntry[];
 }
 
@@ -56,6 +84,50 @@ export interface ParsedSkillGroupItem {
 
 export type Poe2BuildMode = "single" | "progression";
 export type Poe2ProgressionStatus = "in_progress" | "completed";
+
+export interface OfficialGameBuildPassive {
+  id: string;
+  level_interval?: [number, number] | number;
+  weapon_set?: number;
+  additional_text?: string;
+}
+
+export interface OfficialGameBuildSkillSupport {
+  id: string;
+  level_interval?: [number, number] | number;
+  additional_text?: string;
+}
+
+export interface OfficialGameBuildSkill {
+  id: string;
+  level_interval?: [number, number] | number;
+  additional_text?: string;
+  support_skills?: OfficialGameBuildSkillSupport[];
+}
+
+export interface OfficialGameBuildInventorySlot {
+  inventory_id: string;
+  slot_x: number;
+  slot_y: number;
+  level_interval?: [number, number] | number;
+  unique_name?: string;
+  additional_text?: string;
+}
+
+/**
+ * Schema estrito `object Build` (Version 1) aceito pelo cliente do Path of Exile 2.
+ * Não contém campos internos do site (`class`, `active_act`, `act_stages`, `build_mode`, etc.).
+ */
+export interface OfficialGameBuildFileSchema {
+  name: string;
+  author?: string;
+  link?: string;
+  description?: string;
+  ascendancy?: string;
+  passives: OfficialGameBuildPassive[];
+  skills?: OfficialGameBuildSkill[];
+  inventory_slots?: OfficialGameBuildInventorySlot[];
+}
 
 export interface Poe2BuildFileSchema {
   name: string;
@@ -303,8 +375,476 @@ export function getBuildProgressionSummary(
   };
 }
 
+const OFFICIAL_ASCENDANCY_ID_MAP: Record<string, string> = {
+  // Witch
+  witch1: "Witch1",
+  infernalist: "Witch1",
+  infernalista: "Witch1",
+  witch2: "Witch2",
+  "blood mage": "Witch2",
+  "blood-mage": "Witch2",
+  bloodmage: "Witch2",
+  "maga de sangue": "Witch2",
+  witch3: "Witch3",
+  lich: "Witch3",
+  witch3b: "Witch3b",
+  "abyssal lich": "Witch3b",
+  "abyssal-lich": "Witch3b",
+  "lich abissal": "Witch3b",
+  // Ranger
+  ranger1: "Ranger1",
+  deadeye: "Ranger1",
+  "olho de aguia": "Ranger1",
+  ranger3: "Ranger3",
+  pathfinder: "Ranger3",
+  desbravadora: "Ranger3",
+  // Duelist
+  duelist1: "Duelist1",
+  "master at arms": "Duelist1",
+  "master-at-arms": "Duelist1",
+  "mestre de armas": "Duelist1",
+  duelist2: "Duelist2",
+  knight: "Duelist2",
+  cavaleiro: "Duelist2",
+  // Shadow
+  shadow1: "Shadow1",
+  assassin: "Shadow1",
+  assassino: "Shadow1",
+  shadow2: "Shadow2",
+  infiltrator: "Shadow2",
+  infiltrador: "Shadow2",
+  // Warrior
+  warrior1: "Warrior1",
+  titan: "Warrior1",
+  tita: "Warrior1",
+  warrior2: "Warrior2",
+  warbringer: "Warrior2",
+  "arauto da guerra": "Warrior2",
+  warrior3: "Warrior3",
+  "smith of kitava": "Warrior3",
+  "smith-of-kitava": "Warrior3",
+  "ferreiro de kitava": "Warrior3",
+  // Sorceress
+  sorceress1: "Sorceress1",
+  stormweaver: "Sorceress1",
+  "tecela de tempestades": "Sorceress1",
+  sorceress2: "Sorceress2",
+  chronomancer: "Sorceress2",
+  cronomante: "Sorceress2",
+  sorceress3: "Sorceress3",
+  "disciple of varashta": "Sorceress3",
+  "disciple-of-varashta": "Sorceress3",
+  "discipula de varashta": "Sorceress3",
+  // Huntress
+  huntress1: "Huntress1",
+  amazon: "Huntress1",
+  amazona: "Huntress1",
+  huntress2: "Huntress2",
+  "spirit walker": "Huntress2",
+  "spirit-walker": "Huntress2",
+  "andarilha espiritual": "Huntress2",
+  huntress3: "Huntress3",
+  ritualist: "Huntress3",
+  ritualista: "Huntress3",
+  // Mercenary
+  mercenary1: "Mercenary1",
+  tactician: "Mercenary1",
+  tatico: "Mercenary1",
+  mercenary2: "Mercenary2",
+  witchhunter: "Mercenary2",
+  "witch hunter": "Mercenary2",
+  "cacador de bruxas": "Mercenary2",
+  mercenary3: "Mercenary3",
+  "gemling legionnaire": "Mercenary3",
+  "gemling-legionnaire": "Mercenary3",
+  "legionario gemifero": "Mercenary3",
+  // Monk
+  monk1: "Monk1",
+  "martial artist": "Monk1",
+  "martial-artist": "Monk1",
+  "artista marcial": "Monk1",
+  monk2: "Monk2",
+  invoker: "Monk2",
+  invocador: "Monk2",
+  monk3: "Monk3",
+  "acolyte of chayula": "Monk3",
+  "acolyte-of-chayula": "Monk3",
+  "acolito de chayula": "Monk3",
+  chayula: "Monk3",
+  // Druid
+  druid1: "Druid1",
+  oracle: "Druid1",
+  oraculo: "Druid1",
+  druid2: "Druid2",
+  shaman: "Druid2",
+  xama: "Druid2",
+};
+
+const CANONICAL_SLOT_TO_GGG_INVENTORY: Record<
+  string,
+  { inventory_id: string; slot_x: number; slot_y: number }
+> = {
+  weapon: { inventory_id: "Weapon1", slot_x: 0, slot_y: 0 },
+  offhand: { inventory_id: "Offhand1", slot_x: 0, slot_y: 0 },
+  weapon2: { inventory_id: "Weapon2", slot_x: 0, slot_y: 0 },
+  offhand2: { inventory_id: "Offhand2", slot_x: 0, slot_y: 0 },
+  helmet: { inventory_id: "Helm1", slot_x: 0, slot_y: 0 },
+  body: { inventory_id: "BodyArmour1", slot_x: 0, slot_y: 0 },
+  amulet: { inventory_id: "Amulet1", slot_x: 0, slot_y: 0 },
+  ring1: { inventory_id: "Ring1", slot_x: 0, slot_y: 0 },
+  ring2: { inventory_id: "Ring2", slot_x: 0, slot_y: 0 },
+  ring3: { inventory_id: "Ring3", slot_x: 0, slot_y: 0 },
+  gloves: { inventory_id: "Gloves1", slot_x: 0, slot_y: 0 },
+  belt: { inventory_id: "Belt1", slot_x: 0, slot_y: 0 },
+  boots: { inventory_id: "Boots1", slot_x: 0, slot_y: 0 },
+  lifeFlask: { inventory_id: "Flask1", slot_x: 0, slot_y: 0 },
+  manaFlask: { inventory_id: "Flask1", slot_x: 1, slot_y: 0 },
+  charm1: { inventory_id: "Charm1", slot_x: 0, slot_y: 0 },
+  charm2: { inventory_id: "Charm1", slot_x: 1, slot_y: 0 },
+  charm3: { inventory_id: "Charm1", slot_x: 2, slot_y: 0 },
+  talisman: { inventory_id: "Weapon2", slot_x: 0, slot_y: 0 },
+};
+
 /**
- * Serializa o plano de build em JSON formatado pronto para salvar como `*.build`.
+ * Aliases extras para nomes históricos/alternativos que podem aparecer em builds legadas.
+ * O catálogo principal vem de `poe2-gem-metadata-map.json` (1.250 gameIds oficiais da GGG).
+ */
+const LEGACY_GEM_NAME_ALIASES: Record<string, string> = {
+  "wolf pounce": "Metadata/Items/Gems/SkillGemWolfPounce",
+  "summon infernal hound": "Metadata/Items/Gem/SkillGemAscendancySummonInfernalHound",
+  "armour demolisher": "Metadata/Items/Gems/SupportGemDemolisher",
+  "arcane tempo": "Metadata/Items/Gems/SupportGemArcaneTempo",
+  "magnified effect": "Metadata/Items/Gems/SupportGemMagnifiedEffect",
+  "magnified effect ii": "Metadata/Items/Gems/SupportGemMagnifiedEffectTwo",
+  inspiration: "Metadata/Items/Gems/SupportGemInspiration",
+  persistence: "Metadata/Items/Gems/SupportGemPersistence",
+  "persistence ii": "Metadata/Items/Gems/SupportGemPersistenceTwo",
+  "fire infusion": "Metadata/Items/Gems/SupportGemFireInfusion",
+  "martial tempo": "Metadata/Items/Gems/SupportGemMartialTempo",
+  "primal armament": "Metadata/Items/Gems/SupportGemPrimalArmament",
+  "primal armament ii": "Metadata/Items/Gems/SupportGemPrimalArmamentTwo",
+};
+
+/**
+ * Converte nome/slug/ID de ascendência para o identificador interno oficial da GGG
+ * (ex.: "Infernalist" -> "Witch1", "Oracle" -> "Druid1").
+ */
+export function resolveOfficialAscendancyId(raw?: string | null): string | undefined {
+  if (!raw || typeof raw !== "string") return undefined;
+  const key = raw
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+  if (!key) return undefined;
+  return OFFICIAL_ASCENDANCY_ID_MAP[key];
+}
+
+/**
+ * Resolve um ID de gema/suporte para o caminho oficial `Metadata/Items/...` da GGG (`BaseItemTypes`).
+ * Usa o catálogo completo de 1.250 gemas extraído do `Gems.lua` (campo `gameId` oficial).
+ * Retorna `null` se o ID não for reconhecido com segurança (evitando erro `???` no cliente do jogo).
+ */
+export function resolveOfficialGemMetadataId(rawId?: string | null): string | null {
+  if (!rawId || typeof rawId !== "string") return null;
+  const trimmed = rawId.trim();
+  if (!trimmed) return null;
+
+  const lower = trimmed.toLowerCase().replace(/\s{2,}/g, " ");
+
+  // 1. Lookup direto no mapa oficial (cobre nomes EN, tiers I-V e chaves sintéticas do PoB)
+  if (OFFICIAL_GEM_METADATA_MAP[lower]) {
+    return OFFICIAL_GEM_METADATA_MAP[lower];
+  }
+  if (LEGACY_GEM_NAME_ALIASES[lower]) {
+    return LEGACY_GEM_NAME_ALIASES[lower];
+  }
+
+  // 2. Se já está no formato oficial `Metadata/Items/Gem(s)/...`, preserva
+  if (/^Metadata\/Items\/Gems?\//i.test(trimmed)) {
+    return trimmed;
+  }
+
+  // 3. Remove sufixo de tier " I" (ex: "Brutality I" -> "brutality")
+  const withoutTierOne = lower.replace(/\s+i$/i, "").trim();
+  if (OFFICIAL_GEM_METADATA_MAP[withoutTierOne]) {
+    return OFFICIAL_GEM_METADATA_MAP[withoutTierOne];
+  }
+  if (LEGACY_GEM_NAME_ALIASES[withoutTierOne]) {
+    return LEGACY_GEM_NAME_ALIASES[withoutTierOne];
+  }
+
+  // 4. Fallback para tiers maiores (II/III/IV/V) caso só exista o base no mapa
+  const withoutAnyTier = lower.replace(/\s+(i|ii|iii|iv|v)$/i, "").trim();
+  if (OFFICIAL_GEM_METADATA_MAP[withoutAnyTier]) {
+    return OFFICIAL_GEM_METADATA_MAP[withoutAnyTier];
+  }
+  if (LEGACY_GEM_NAME_ALIASES[withoutAnyTier]) {
+    return LEGACY_GEM_NAME_ALIASES[withoutAnyTier];
+  }
+
+  return null;
+}
+
+function cleanBuildDisplayName(name: string): string {
+  return (
+    name
+      .replace(/\s*[—–-]\s*[—–-]\s*/g, " — ")
+      .replace(/\s{2,}/g, " ")
+      .trim() || "Minha Build PoE 2"
+  );
+}
+
+function sanitizePublicBuildLink(link?: string): string | undefined {
+  if (!link || typeof link !== "string") return undefined;
+  const trimmed = link.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(trimmed)) {
+    return undefined;
+  }
+  return /^https?:\/\//i.test(trimmed) ? trimmed : undefined;
+}
+
+function toOfficialGameInventorySlot(
+  raw: unknown
+): OfficialGameBuildInventorySlot | null {
+  if (!raw || typeof raw !== "object") return null;
+  const rec = raw as Record<string, unknown>;
+
+  // Já está no formato oficial GGG `BuildInventorySlot`
+  if (typeof rec.inventory_id === "string" && rec.inventory_id.trim()) {
+    const out: OfficialGameBuildInventorySlot = {
+      inventory_id: rec.inventory_id.trim(),
+      slot_x:
+        typeof rec.slot_x === "number" && Number.isFinite(rec.slot_x)
+          ? Math.max(0, Math.floor(rec.slot_x))
+          : 0,
+      slot_y:
+        typeof rec.slot_y === "number" && Number.isFinite(rec.slot_y)
+          ? Math.max(0, Math.floor(rec.slot_y))
+          : 0,
+    };
+    if (
+      (Array.isArray(rec.level_interval) &&
+        rec.level_interval.length >= 2 &&
+        typeof rec.level_interval[0] === "number" &&
+        typeof rec.level_interval[1] === "number") ||
+      typeof rec.level_interval === "number"
+    ) {
+      out.level_interval = Array.isArray(rec.level_interval)
+        ? [rec.level_interval[0], rec.level_interval[1]]
+        : rec.level_interval;
+    }
+    if (typeof rec.unique_name === "string" && rec.unique_name.trim()) {
+      out.unique_name = rec.unique_name.trim();
+    }
+    if (typeof rec.additional_text === "string" && rec.additional_text.trim()) {
+      out.additional_text = rec.additional_text.trim();
+    }
+    return out;
+  }
+
+  // Converte formato interno `GearSlotRecommendation` -> `BuildInventorySlot` oficial
+  const slotId = typeof rec.slotId === "string" ? rec.slotId.trim() : "";
+  const mapping = CANONICAL_SLOT_TO_GGG_INVENTORY[slotId];
+  if (!mapping) return null;
+
+  const baseTypeEn =
+    typeof rec.baseTypeEn === "string" ? rec.baseTypeEn.trim() : "";
+  const itemNameEn =
+    typeof rec.itemNameEn === "string" ? rec.itemNameEn.trim() : "";
+  const itemNamePt =
+    typeof rec.itemNamePt === "string" ? rec.itemNamePt.trim() : "";
+  const rarity =
+    typeof rec.rarity === "string" ? rec.rarity.toLowerCase().trim() : "";
+
+  const header =
+    baseTypeEn && itemNameEn && baseTypeEn.toLowerCase() !== itemNameEn.toLowerCase()
+      ? `${itemNameEn} (${baseTypeEn})`
+      : baseTypeEn || itemNameEn || itemNamePt;
+
+  const lines: string[] = [];
+  if (header) lines.push(header);
+
+  const priorityStats = Array.isArray(rec.priorityStatsPt)
+    ? rec.priorityStatsPt.map((s) => String(s).trim()).filter(Boolean)
+    : [];
+  const implicits = Array.isArray(rec.implicitsPt)
+    ? rec.implicitsPt.map((s) => String(s).trim()).filter(Boolean)
+    : [];
+  const explicits = Array.isArray(rec.explicitsPt)
+    ? rec.explicitsPt.map((s) => String(s).trim()).filter(Boolean)
+    : [];
+
+  const allStats = [...priorityStats, ...implicits, ...explicits];
+  for (let i = 0; i < allStats.length; i++) {
+    lines.push(`${i + 1}. ${allStats[i]}`);
+  }
+
+  const hasDistinctUniqueName =
+    rarity === "unique" &&
+    Boolean(itemNameEn) &&
+    itemNameEn.toLowerCase() !== baseTypeEn.toLowerCase();
+
+  const out: OfficialGameBuildInventorySlot = {
+    inventory_id: mapping.inventory_id,
+    slot_x: mapping.slot_x,
+    slot_y: mapping.slot_y,
+    ...(hasDistinctUniqueName ? { unique_name: itemNameEn } : {}),
+    ...(lines.length > 0 ? { additional_text: lines.join("\n") } : {}),
+  };
+
+  return out;
+}
+
+/**
+ * Converte o schema interno (`Poe2BuildFileSchema`) para o schema estrito
+ * `object Build` (Version 1) exigido pelo In-Game Build Planner do Path of Exile 2.
+ */
+export function toGameCompatiblePoe2BuildObject(
+  raw: Poe2BuildFileSchema
+): OfficialGameBuildFileSchema {
+  // 1. Passivas: sempre como objetos `{ id, level_interval?, weapon_set?, additional_text? }`
+  //    convertendo eventuais IDs de skillOverrides (ex: witch_start2 -> sorcerer_start2) para o nó base da árvore.
+  const passives: OfficialGameBuildPassive[] = [];
+  const seenPassives = new Set<string>();
+  for (const entry of Array.isArray(raw.passives) ? raw.passives : []) {
+    let passiveObj: OfficialGameBuildPassive | null = null;
+    if (typeof entry === "string") {
+      const id = normalizeOfficialPassiveGameId(entry);
+      if (id) passiveObj = { id };
+    } else if (entry && typeof entry === "object") {
+      const id =
+        typeof entry.id === "string"
+          ? normalizeOfficialPassiveGameId(entry.id)
+          : "";
+      if (id) {
+        passiveObj = { id };
+        if (
+          (Array.isArray(entry.level_interval) &&
+            entry.level_interval.length >= 2) ||
+          typeof entry.level_interval === "number"
+        ) {
+          passiveObj.level_interval = entry.level_interval;
+        }
+        if (
+          typeof entry.weapon_set === "number" &&
+          Number.isInteger(entry.weapon_set) &&
+          entry.weapon_set >= 0 &&
+          entry.weapon_set <= 2
+        ) {
+          passiveObj.weapon_set = entry.weapon_set;
+        }
+        if (
+          typeof entry.additional_text === "string" &&
+          entry.additional_text.trim()
+        ) {
+          passiveObj.additional_text = entry.additional_text.trim();
+        }
+      }
+    }
+    if (!passiveObj || seenPassives.has(passiveObj.id)) continue;
+    seenPassives.add(passiveObj.id);
+    passives.push(passiveObj);
+  }
+
+  // 2. Skills: apenas IDs oficiais `Metadata/Items/...`
+  const skills: OfficialGameBuildSkill[] = [];
+  for (const entry of Array.isArray(raw.skills) ? raw.skills : []) {
+    const rawId =
+      typeof entry === "string"
+        ? entry
+        : entry && typeof entry === "object"
+          ? entry.id
+          : "";
+    const resolvedId = resolveOfficialGemMetadataId(rawId);
+    if (!resolvedId) continue;
+
+    const skillObj: OfficialGameBuildSkill = { id: resolvedId };
+    if (entry && typeof entry === "object") {
+      if (
+        (Array.isArray(entry.level_interval) &&
+          entry.level_interval.length >= 2) ||
+        typeof entry.level_interval === "number"
+      ) {
+        skillObj.level_interval = entry.level_interval;
+      }
+      if (
+        typeof entry.additional_text === "string" &&
+        entry.additional_text.trim()
+      ) {
+        skillObj.additional_text = entry.additional_text.trim();
+      }
+      if (Array.isArray(entry.support_skills) && entry.support_skills.length > 0) {
+        const mappedSupports: OfficialGameBuildSkillSupport[] = [];
+        for (const sup of entry.support_skills) {
+          const supRawId =
+            typeof sup === "string"
+              ? sup
+              : sup && typeof sup === "object"
+                ? sup.id
+                : "";
+          const resolvedSupId = resolveOfficialGemMetadataId(supRawId);
+          if (!resolvedSupId) continue;
+          const supObj: OfficialGameBuildSkillSupport = { id: resolvedSupId };
+          if (sup && typeof sup === "object") {
+            if (
+              (Array.isArray(sup.level_interval) &&
+                sup.level_interval.length >= 2) ||
+              typeof sup.level_interval === "number"
+            ) {
+              supObj.level_interval = sup.level_interval;
+            }
+            if (
+              typeof sup.additional_text === "string" &&
+              sup.additional_text.trim()
+            ) {
+              supObj.additional_text = sup.additional_text.trim();
+            }
+          }
+          mappedSupports.push(supObj);
+        }
+        if (mappedSupports.length > 0) {
+          skillObj.support_skills = mappedSupports;
+        }
+      }
+    }
+    skills.push(skillObj);
+  }
+
+  // 3. Inventory slots: estritamente `BuildInventorySlot` com `inventory_id`, `slot_x`, `slot_y`
+  const inventorySlots: OfficialGameBuildInventorySlot[] = [];
+  const seenSlotPos = new Set<string>();
+  for (const slot of Array.isArray(raw.inventory_slots)
+    ? raw.inventory_slots
+    : []) {
+    const converted = toOfficialGameInventorySlot(slot);
+    if (!converted) continue;
+    const posKey = `${converted.inventory_id}:${converted.slot_x}:${converted.slot_y}`;
+    if (seenSlotPos.has(posKey)) continue;
+    seenSlotPos.add(posKey);
+    inventorySlots.push(converted);
+  }
+
+  const officialAscendancy = resolveOfficialAscendancyId(raw.ascendancy);
+  const publicLink = sanitizePublicBuildLink(raw.link);
+
+  const output: OfficialGameBuildFileSchema = {
+    name: cleanBuildDisplayName(raw.name || "Minha Build PoE 2"),
+    ...(raw.author?.trim() ? { author: raw.author.trim() } : {}),
+    ...(publicLink ? { link: publicLink } : {}),
+    ...(raw.description?.trim() ? { description: raw.description.trim() } : {}),
+    ...(officialAscendancy ? { ascendancy: officialAscendancy } : {}),
+    passives,
+    ...(skills.length > 0 ? { skills } : {}),
+    ...(inventorySlots.length > 0 ? { inventory_slots: inventorySlots } : {}),
+  };
+
+  return output;
+}
+
+/**
+ * Serializa o plano de build em JSON interno completo (usado para persistência no banco/site).
  */
 export function serializePoe2BuildFile(params: BuildExportParams): {
   filename: string;
@@ -323,6 +863,30 @@ export function serializePoe2BuildFile(params: BuildExportParams): {
     filename,
     content: JSON.stringify(obj, null, 2),
     passiveCount: obj.passives.length,
+  };
+}
+
+/**
+ * Serializa o plano de build no formato estrito `.build` aceito pelo cliente do Path of Exile 2.
+ */
+export function serializeGamePoe2BuildFile(params: BuildExportParams): {
+  filename: string;
+  content: string;
+  passiveCount: number;
+} {
+  const rawObj = buildOfficialPoe2BuildObject(params);
+  const gameObj = toGameCompatiblePoe2BuildObject(rawObj);
+  const baseName =
+    params.customFileName?.trim() ||
+    params.buildName?.trim() ||
+    (params.ascendancyNameEn
+      ? `${params.classNameEn}-${params.ascendancyNameEn}`
+      : params.classNameEn);
+  const filename = `${slugifyBuildFilename(baseName)}.build`;
+  return {
+    filename,
+    content: JSON.stringify(gameObj, null, 2),
+    passiveCount: gameObj.passives.length,
   };
 }
 
@@ -368,7 +932,9 @@ export function buildActStageExportFiles(
     const actSlug = ACT_FILE_SLUGS[actId];
     const actLabel = ACT_DISPLAY_LABELS[actId];
 
-    // Resolve nós da árvore específicos deste ato
+    // Resolve nós da árvore específicos deste ato.
+    // Só usa `params.nodes` como fallback para o ato ativo (ou build de 1 único ato),
+    // evitando vazar a árvore completa de um ato avançado para atos anteriores sem passivas.
     let stageNodesInput: BuildExportNodeInput[];
     if (
       stage?.allocatedNodeIds &&
@@ -389,14 +955,18 @@ export function buildActStageExportFiles(
           chosenAttr,
         };
       });
-    } else {
+    } else if (actId === (params.activeAct ?? "act1") || targetActs.length === 1) {
       stageNodesInput = params.nodes;
+    } else {
+      stageNodesInput = [];
     }
 
     const stageSkills =
       stage?.skills && stage.skills.length > 0
         ? stage.skills
-        : (params.skills ?? []);
+        : actId === (params.activeAct ?? "act1") || targetActs.length === 1
+          ? (params.skills ?? [])
+          : [];
     const stageGear =
       stage?.gearSlots && stage.gearSlots.length > 0
         ? stage.gearSlots
@@ -423,14 +993,16 @@ export function buildActStageExportFiles(
       buildMode: "single",
     });
 
+    const gameActObj = toGameCompatiblePoe2BuildObject(actObj);
+
     entries.push({
       actId,
       actLabel,
       filename: `${baseSlug}-${actSlug}.build`,
-      content: JSON.stringify(actObj, null, 2),
-      passiveCount: actObj.passives.length,
-      skillCount: actObj.skills.length,
-      gearCount: actObj.inventory_slots.length,
+      content: JSON.stringify(gameActObj, null, 2),
+      passiveCount: gameActObj.passives.length,
+      skillCount: gameActObj.skills?.length ?? 0,
+      gearCount: gameActObj.inventory_slots?.length ?? 0,
     });
   }
 
@@ -461,17 +1033,21 @@ export function buildActStageExportFilesFromRaw(
     const actSlug = ACT_FILE_SLUGS[actId];
     const actLabel = ACT_DISPLAY_LABELS[actId];
 
+    const isActiveOrSingle =
+      actId === (raw.active_act ?? targetActs[targetActs.length - 1]) ||
+      targetActs.length === 1;
+
     const passives: Poe2BuildPassiveEntry[] =
       stage?.allocatedNodeIds && stage.allocatedNodeIds.length > 0
         ? buildPassivesFromIds(stage.allocatedNodeIds, stage.attributeChoices)
-        : Array.isArray(raw.passives)
+        : isActiveOrSingle && Array.isArray(raw.passives)
           ? raw.passives
           : [];
 
     const skills: Poe2BuildSkillEntry[] =
       stage?.skills && stage.skills.length > 0
         ? stage.skills
-        : Array.isArray(raw.skills)
+        : isActiveOrSingle && Array.isArray(raw.skills)
           ? raw.skills
           : [];
 
@@ -507,14 +1083,16 @@ export function buildActStageExportFilesFromRaw(
       build_mode: "single",
     };
 
+    const gameActObj = toGameCompatiblePoe2BuildObject(actObj);
+
     entries.push({
       actId,
       actLabel,
       filename: `${baseSlug}-${actSlug}.build`,
-      content: JSON.stringify(actObj, null, 2),
-      passiveCount: actObj.passives.length,
-      skillCount: actObj.skills.length,
-      gearCount: actObj.inventory_slots.length,
+      content: JSON.stringify(gameActObj, null, 2),
+      passiveCount: gameActObj.passives.length,
+      skillCount: gameActObj.skills?.length ?? 0,
+      gearCount: gameActObj.inventory_slots?.length ?? 0,
     });
   }
 
@@ -555,7 +1133,7 @@ export function downloadPoe2BuildFile(params: BuildExportParams): {
     };
   }
 
-  const { filename, content, passiveCount } = serializePoe2BuildFile(params);
+  const { filename, content, passiveCount } = serializeGamePoe2BuildFile(params);
   const blob = new Blob([content], { type: "application/json;charset=utf-8" });
   triggerBrowserDownload(blob, filename);
   return { filename, passiveCount, isZip: false, actCount: 1 };
@@ -601,7 +1179,8 @@ export function downloadSavedPoe2Build(params: {
   const filename = params.fileName.endsWith(".build")
     ? params.fileName
     : `${params.fileName}.build`;
-  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+  const gamePayload = toGameCompatiblePoe2BuildObject(payload);
+  const blob = new Blob([JSON.stringify(gamePayload, null, 2)], {
     type: "application/json;charset=utf-8",
   });
   triggerBrowserDownload(blob, filename);
@@ -902,6 +1481,8 @@ const CANONICAL_SLOT_ALIASES: Record<string, string> = {
   "ring 2": "ring2",
   rightring: "ring2",
   "right ring": "ring2",
+  ring3: "ring3",
+  "ring 3": "ring3",
   gloves: "gloves",
   gloves1: "gloves",
   belt: "belt",

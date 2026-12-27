@@ -1094,22 +1094,75 @@ export function BuildPlannerClient({
     };
 
     if (isSequence) {
-      // Modo Sequência: preserva todos os atos anteriores já preenchidos na mesma build
-      // e adiciona/atualiza a etapa selecionada (Ato 1..Endgame) dentro da mesma build!
+      // Modo Sequência: preserva TODOS os dados (equipamentos, passivas, atributos e gemas)
+      // de todos os atos anteriores já preenchidos na mesma build, e adiciona/atualiza a etapa selecionada!
+      const liveSnap = treeActionRef.current?.getTreeSnapshot?.();
       const mergedStages: Partial<Record<ActStageId, Poe2BuildActStageData>> = {};
-      for (const [stageKey, slotMap] of Object.entries(actGear)) {
-        if (!slotMap) continue;
-        const list = Object.values(slotMap).filter(
-          (v): v is GearSlotRecommendation =>
-            Boolean(v && (v.itemNamePt.trim() || v.itemNameEn.trim()))
-        );
-        if (list.length > 0) {
-          mergedStages[stageKey as ActStageId] = { gearSlots: list };
+
+      for (const stageDef of POE2_ACT_STAGES) {
+        const sk = stageDef.id;
+        if (sk === stageId) continue;
+
+        const slotMap = actGear[sk];
+        const list = slotMap
+          ? Object.values(slotMap).filter(
+              (v): v is GearSlotRecommendation =>
+                Boolean(v && (v.itemNamePt.trim() || v.itemNameEn.trim()))
+            )
+          : [];
+
+        const prevNodes =
+          sk === activeAct && liveSnap && liveSnap.allocatedNodeIds.length > 0
+            ? liveSnap.allocatedNodeIds
+            : actNodes[sk];
+        const prevAttrs =
+          sk === activeAct && liveSnap && Object.keys(liveSnap.attributeChoices).length > 0
+            ? liveSnap.attributeChoices
+            : actAttrChoices[sk];
+        const prevSkills =
+          sk === activeAct && skillGroups.length > 0
+            ? skillGroupsToBuildEntries(skillGroups)
+            : actSkills[sk] && actSkills[sk]!.length > 0
+              ? skillGroupsToBuildEntries(actSkills[sk]!)
+              : undefined;
+
+        if (
+          list.length > 0 ||
+          (prevNodes && prevNodes.length > 0) ||
+          (prevSkills && prevSkills.length > 0)
+        ) {
+          mergedStages[sk] = {
+            gearSlots: list,
+            ...(prevNodes && prevNodes.length > 0
+              ? { allocatedNodeIds: prevNodes }
+              : {}),
+            ...(prevAttrs && Object.keys(prevAttrs).length > 0
+              ? { attributeChoices: prevAttrs }
+              : {}),
+            ...(prevSkills && prevSkills.length > 0
+              ? { skills: prevSkills }
+              : {}),
+          };
         }
       }
+
+      const importedAttrs: Record<string, "STR" | "DEX" | "INT"> = {};
+      for (const p of parsed.passiveEntries) {
+        if (p.chosenAttr) importedAttrs[p.gameId] = p.chosenAttr;
+      }
+      const importedStageSkills = Array.isArray(parsed.rawBuildJson.skills)
+        ? parsed.rawBuildJson.skills
+        : [];
+
       mergedStages[stageId] = {
         gearSlots: parsed.normalizedInventorySlots,
         allocatedNodeIds: parsed.passiveEntries.map((p) => p.gameId),
+        ...(Object.keys(importedAttrs).length > 0
+          ? { attributeChoices: importedAttrs }
+          : {}),
+        ...(importedStageSkills.length > 0
+          ? { skills: importedStageSkills }
+          : {}),
         notesPt: fileName ? `Importado de ${fileName}` : "Importado via JSON",
       };
 

@@ -781,6 +781,36 @@ async function main() {
   const outPath = path.join(outDir, "poe2-pob-catalog.json");
   await writeFile(outPath, JSON.stringify(payload), "utf-8");
 
+  // Também gera o mapa oficial name/pobKey -> gameId (`Metadata/Items/Gem(s)/...`)
+  // para exportação estrita `.build` compatível com o cliente do PoE 2.
+  const gemMetaMap: Record<string, string> = {};
+  const gemBlockRe = /\["([^"]+)"\]\s*=\s*\{([\s\S]*?)(?=\n\t\["|\n\})/g;
+  let gm: RegExpExecArray | null;
+  while ((gm = gemBlockRe.exec(gemsLua)) !== null) {
+    const pobKey = gm[1].trim();
+    const block = gm[2];
+    const gidMatch = /\bgameId\s*=\s*"([^"]+)"/.exec(block);
+    const gameId = gidMatch ? gidMatch[1].trim() : "";
+    if (!/^Metadata\/Items\/Gems?\//i.test(gameId)) continue;
+    const nm = /\bname\s*=\s*"((?:[^"\\]|\\.)*)"/.exec(block);
+    if (!nm) continue;
+    const name = unescapeLuaString(nm[1]).trim();
+    if (!name || name.startsWith("[DNT]") || name.includes("<<")) continue;
+    const k = name.toLowerCase();
+    if (!gemMetaMap[k]) gemMetaMap[k] = gameId;
+    const kNoOne = k.replace(/\s+i$/i, "").trim();
+    if (kNoOne !== k && !gemMetaMap[kNoOne]) gemMetaMap[kNoOne] = gameId;
+    if (pobKey && pobKey.toLowerCase() !== gameId.toLowerCase()) {
+      const pk = pobKey.toLowerCase();
+      if (!gemMetaMap[pk]) gemMetaMap[pk] = gameId;
+    }
+  }
+  await writeFile(
+    path.join(outDir, "poe2-gem-metadata-map.json"),
+    JSON.stringify(gemMetaMap, null, 2) + "\n",
+    "utf-8"
+  );
+
   console.log(
     `[sync:pob] Sucesso! Uniques: ${counts.uniques} | Gemas: ${counts.gems} | Suportes: ${counts.supports} | Runas: ${counts.runes} | Bases: ${counts.bases}`
   );

@@ -47,6 +47,8 @@ import {
 } from "@/lib/poe2-stats-aggregator";
 import {
   downloadPoe2BuildFile,
+  normalizeOfficialPassiveGameId,
+  serializeGamePoe2BuildFile,
   serializePoe2BuildFile,
   type BuildExportParams,
   type Poe2BuildActStageData,
@@ -813,7 +815,9 @@ export function PassiveTreeViewer({
 
       list.push({
         ...n,
-        gameId: overrideData?.gameId ?? n.gameId,
+        // Mantém sempre o gameId do nó base da árvore (ex.: sorcerer_start2),
+        // pois o cliente do PoE 2 não reconhece gameIds de skillOverrides no .build.
+        gameId: n.gameId,
         name: resolvedName,
         icon: resolvedIcon,
         stats: resolvedStats,
@@ -907,7 +911,9 @@ export function PassiveTreeViewer({
     if (!enrichedNodes.length) return set;
 
     const byNameLower = new Map<string, string>();
+    const byGameId = new Map<string, string>();
     for (const n of enrichedNodes) {
+      if (n.gameId) byGameId.set(n.gameId, n.id);
       if (n.type === "keystone" || n.type === "notable" || n.type === "start") {
         byNameLower.set(n.name.toLowerCase(), n.id);
       }
@@ -916,9 +922,15 @@ export function PassiveTreeViewer({
     for (const rawId of allocatedNodeIds) {
       if (nodeMap.has(rawId)) {
         set.add(rawId);
-      } else if (LEGACY_ID_TO_EN_NAME[rawId]) {
-        const mapped = byNameLower.get(LEGACY_ID_TO_EN_NAME[rawId].toLowerCase());
-        if (mapped) set.add(mapped);
+      } else {
+        const normalizedGameId = normalizeOfficialPassiveGameId(rawId);
+        const matchedByGame = byGameId.get(normalizedGameId) ?? byGameId.get(rawId);
+        if (matchedByGame) {
+          set.add(matchedByGame);
+        } else if (LEGACY_ID_TO_EN_NAME[rawId]) {
+          const mapped = byNameLower.get(LEGACY_ID_TO_EN_NAME[rawId].toLowerCase());
+          if (mapped) set.add(mapped);
+        }
       }
     }
     return set;
@@ -1295,18 +1307,31 @@ export function PassiveTreeViewer({
     const explicitName = (override?.name ?? buildFileName).trim();
     const buildTitle = explicitName || defaultTitle;
 
+    const byGameIdMap = new Map<string, EnrichedTreeNode>();
+    for (const n of enrichedNodes) {
+      if (n.gameId) byGameIdMap.set(n.gameId, n);
+    }
+
     const mapNodeIdsToExport = (
       ids: string[],
       attrMap?: Record<string, "STR" | "DEX" | "INT">
     ) =>
       ids
         .filter((id) => !rootNodeIds.includes(id))
-        .map((id) => nodeMap.get(id))
+        .map((id) => {
+          const direct = nodeMap.get(id);
+          if (direct) return { rawKey: id, node: direct };
+          const norm = normalizeOfficialPassiveGameId(id);
+          const byGame = byGameIdMap.get(norm) ?? byGameIdMap.get(id);
+          return byGame ? { rawKey: id, node: byGame } : null;
+        })
         .filter(
-          (n): n is EnrichedTreeNode =>
-            Boolean(n) && n!.type !== "start" && !n!.isAscendancyStart
+          (entry): entry is { rawKey: string; node: EnrichedTreeNode } =>
+            Boolean(entry) &&
+            entry!.node.type !== "start" &&
+            !entry!.node.isAscendancyStart
         )
-        .map((n) => {
+        .map(({ rawKey, node: n }) => {
           const isAttr = isAttributeChoiceNode(n);
           return {
             id: n.id,
@@ -1314,12 +1339,36 @@ export function PassiveTreeViewer({
             name: n.name,
             isAttributeChoice: isAttr,
             chosenAttr: isAttr
-              ? (attrMap?.[n.id] ?? attributeChoices[n.id] ?? defaultAttrChoice)
+              ? (attrMap?.[rawKey] ??
+                attrMap?.[n.id] ??
+                (n.gameId ? attrMap?.[n.gameId] : undefined) ??
+                attributeChoices[n.id] ??
+                defaultAttrChoice)
               : undefined,
           };
         });
 
-    const nodes = mapNodeIdsToExport([...allocatedSet], attributeChoices);
+    const liveAllocatedIds = [...allocatedSet].filter(
+      (id) => !rootNodeIds.includes(id)
+    );
+    const nodes = mapNodeIdsToExport(liveAllocatedIds, attributeChoices);
+
+    // Garante que o ato ativo em `actStages` sempre reflita o estado AO VIVO da árvore
+    // (evitando snapshot desatualizado após cliques na árvore antes de salvar/baixar).
+    const activeActKey = extraExportData?.activeAct;
+    const syncedActStages = extraExportData?.actStages
+      ? { ...extraExportData.actStages }
+      : undefined;
+    if (activeActKey && syncedActStages) {
+      const existingStage = syncedActStages[activeActKey] ?? { gearSlots: [] };
+      syncedActStages[activeActKey] = {
+        ...existingStage,
+        allocatedNodeIds: liveAllocatedIds,
+        ...(Object.keys(attributeChoices).length > 0
+          ? { attributeChoices: { ...attributeChoices } }
+          : {}),
+      };
+    }
 
     return {
       buildName: buildTitle,
@@ -1332,8 +1381,8 @@ export function PassiveTreeViewer({
       nodes,
       skills: extraExportData?.skills,
       inventorySlots: extraExportData?.inventorySlots,
-      activeAct: extraExportData?.activeAct,
-      actStages: extraExportData?.actStages,
+      activeAct: activeActKey,
+      actStages: syncedActStages,
       buildMode: override?.buildMode ?? extraExportData?.buildMode,
       progressionStatus:
         override?.progressionStatus ?? extraExportData?.progressionStatus,
@@ -1556,7 +1605,7 @@ export function PassiveTreeViewer({
       return;
     }
     try {
-      const { content } = serializePoe2BuildFile(getBuildExportParams());
+      const { content } = serializeGamePoe2BuildFile(getBuildExportParams());
       await navigator.clipboard.writeText(content);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 1800);
