@@ -5,6 +5,7 @@ declare module "next-auth" {
     username?: string | null;
     role?: string;
     isVerifiedCreator?: boolean;
+    isEmailVerified?: boolean;
   }
 
   interface Session {
@@ -13,6 +14,7 @@ declare module "next-auth" {
       username?: string | null;
       role?: string;
       isVerifiedCreator?: boolean;
+      isEmailVerified?: boolean;
     } & DefaultSession["user"];
   }
 }

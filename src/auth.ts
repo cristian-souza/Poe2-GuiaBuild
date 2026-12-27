@@ -1,12 +1,16 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Discord from "next-auth/providers/discord";
 import Google from "next-auth/providers/google";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, sessions, users, verificationTokens } from "@/db/schema";
 import { verifyPassword } from "@/lib/password";
+
+export class EmailNotVerifiedError extends CredentialsSignin {
+  code = "email_not_verified";
+}
 
 const providers = [
   Credentials({
@@ -39,6 +43,10 @@ const providers = [
       const valid = await verifyPassword(password, user.passwordHash);
       if (!valid) return null;
 
+      if (!user.emailVerified) {
+        throw new EmailNotVerifiedError();
+      }
+
       return {
         id: user.id,
         name: user.name,
@@ -47,6 +55,7 @@ const providers = [
         username: user.username,
         role: user.role,
         isVerifiedCreator: user.isVerifiedCreator,
+        isEmailVerified: Boolean(user.emailVerified),
       };
     },
   }),
@@ -86,6 +95,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "jwt",
   },
   callbacks: {
+    async signIn({ user, account }) {
+      if (
+        account?.provider &&
+        account.provider !== "credentials" &&
+        db &&
+        user?.email
+      ) {
+        const normalized = user.email.trim().toLowerCase();
+        await db
+          .update(users)
+          .set({ emailVerified: new Date() })
+          .where(and(eq(users.email, normalized), isNull(users.emailVerified)))
+          .catch(() => {});
+      }
+      return true;
+    },
     async jwt({ token, user, trigger, session }) {
       if (user) {
         token.sub = user.id;
@@ -99,6 +124,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.username = user.username ?? null;
         token.role = user.role ?? "user";
         token.isVerifiedCreator = Boolean(user.isVerifiedCreator);
+        token.isEmailVerified = Boolean(user.isEmailVerified ?? true);
       }
 
       if (trigger === "update" && session?.user) {
@@ -122,6 +148,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.username = (token.username as string | null) ?? null;
         session.user.role = (token.role as string) ?? "user";
         session.user.isVerifiedCreator = Boolean(token.isVerifiedCreator);
+        session.user.isEmailVerified = Boolean(token.isEmailVerified);
       }
       return session;
     },

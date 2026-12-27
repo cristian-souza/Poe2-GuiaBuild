@@ -5,8 +5,12 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { hashPassword } from "@/lib/password";
 import { enforceRateLimit } from "@/lib/rate-limit";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { validateEmailForSignup } from "@/lib/email-validation";
+import {
+  buildVerificationUrl,
+  createVerificationTokenForEmail,
+} from "@/lib/email-verification";
+import { sendVerificationEmail } from "@/lib/email-service";
 
 function buildBaseUsername(name: string, email: string): string {
   const source = name.trim() || email.split("@")[0] || "exilado";
@@ -18,6 +22,49 @@ function buildBaseUsername(name: string, email: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 24);
   return normalized.length >= 3 ? normalized : "exilado";
+}
+
+async function dispatchVerificationEmail(email: string, name: string) {
+  try {
+    const { rawToken } = await createVerificationTokenForEmail(email);
+    const verificationUrl = buildVerificationUrl(email, rawToken);
+    return await sendVerificationEmail({
+      to: email,
+      name,
+      verificationUrl,
+    });
+  } catch (err) {
+    console.error("[register] erro ao enviar e-mail de verificação:", err);
+    return {
+      ok: false as const,
+      error: "Não foi possível disparar o e-mail de confirmação agora.",
+    };
+  }
+}
+
+function buildCreatedResponse(
+  created: {
+    id: string;
+    name: string | null;
+    email: string | null;
+    username: string | null;
+  },
+  emailSent: boolean
+) {
+  return NextResponse.json(
+    {
+      user: created,
+      requiresVerification: true,
+      emailSent,
+      ...(emailSent
+        ? {}
+        : {
+            warning:
+              "Conta criada, mas não foi possível enviar o e-mail de confirmação agora. Clique em 'Reenviar e-mail' para tentar novamente.",
+          }),
+    },
+    { status: 201 }
+  );
 }
 
 export async function POST(request: Request) {
@@ -46,8 +93,7 @@ export async function POST(request: Request) {
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  const email =
-    typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const rawEmail = typeof body.email === "string" ? body.email : "";
   const password = typeof body.password === "string" ? body.password : "";
 
   if (name.length < 2 || name.length > 80) {
@@ -57,12 +103,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!EMAIL_REGEX.test(email) || email.length > 160) {
-    return NextResponse.json(
-      { error: "Informe um endereço de e-mail válido." },
-      { status: 400 }
-    );
+  const emailCheck = await validateEmailForSignup(rawEmail);
+  if (!emailCheck.valid) {
+    return NextResponse.json({ error: emailCheck.message }, { status: 400 });
   }
+  const email = emailCheck.email;
 
   if (password.length < 8 || password.length > 128) {
     return NextResponse.json(
@@ -106,6 +151,7 @@ export async function POST(request: Request) {
       .values({
         name,
         email,
+        emailVerified: null,
         username: candidateUsername,
         passwordHash,
         role: "user",
@@ -117,7 +163,8 @@ export async function POST(request: Request) {
         username: users.username,
       });
 
-    return NextResponse.json({ user: created }, { status: 201 });
+    const emailResult = await dispatchVerificationEmail(email, name);
+    return buildCreatedResponse(created, emailResult.ok);
   } catch (err) {
     const pgCode =
       (err as { code?: string; cause?: { code?: string } })?.code ??
@@ -143,6 +190,7 @@ export async function POST(request: Request) {
           .values({
             name,
             email,
+            emailVerified: null,
             username: retryUsername,
             passwordHash,
             role: "user",
@@ -153,7 +201,8 @@ export async function POST(request: Request) {
             email: users.email,
             username: users.username,
           });
-        return NextResponse.json({ user: retried }, { status: 201 });
+        const emailResult = await dispatchVerificationEmail(email, name);
+        return buildCreatedResponse(retried, emailResult.ok);
       } catch {
         return NextResponse.json(
           { error: "Não foi possível criar sua conta. Tente novamente." },
