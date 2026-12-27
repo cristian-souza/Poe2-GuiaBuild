@@ -1,0 +1,1998 @@
+import type { BudgetTier, BuildType, Rarity, TierRank } from "@/lib/utils";
+
+export interface SkillGemLink {
+  namePt: string;
+  nameEn: string;
+  attribute: "STR" | "DEX" | "INT" | "SPIRIT";
+  isSupport: boolean;
+  spiritCost?: number;
+  notePt?: string;
+}
+
+export interface SkillGroupSetup {
+  id: string;
+  rolePt: string; // ex: "Habilidade Principal (Clear & Boss)", "Auras / Espírito"
+  activeGem: SkillGemLink;
+  supports: SkillGemLink[];
+}
+
+export interface GearSlotRecommendation {
+  slotId: string;
+  slotLabelPt: string;
+  itemNamePt: string;
+  itemNameEn: string;
+  baseTypeEn: string;
+  rarity: Rarity;
+  runePt?: string;
+  priorityStatsPt: string[];
+  implicitsPt?: string[];
+  explicitsPt: string[];
+  flavorPt?: string;
+}
+
+export interface BuildVariantData {
+  id: string;
+  namePt: string;
+  stageLabel: string;
+  sortOrder: number;
+  spiritTotal: number;
+  skillSetups: SkillGroupSetup[];
+  gearSlots: GearSlotRecommendation[];
+  allocatedNodeIds: string[];
+  weaponSet2NodeIds?: string[];
+  ascendancyOrderPt: string[];
+  notesMarkdownPt: string;
+}
+
+export interface BuildGuideRecord {
+  id: string;
+  slug: string;
+  titlePt: string;
+  titleEn: string;
+  summaryPt: string;
+  authorName: string;
+  isVerified: boolean;
+  patchCode: string;
+  classId: string;
+  ascendancyId: string;
+  mainSkillPt: string;
+  mainSkillEn: string;
+  buildType: BuildType;
+  budgetTier: BudgetTier;
+  tierRank: TierRank;
+  difficulty: "Iniciante" | "Moderada" | "Avançada";
+  tags: string[];
+  youtubeId?: string;
+  pobCode?: string;
+  sourcePlatform?: string;
+  sourceUrl?: string;
+  creatorUrl?: string;
+  isTemporaryCurated?: boolean;
+  votesCount: number;
+  updatedAt: string;
+  variants: BuildVariantData[];
+}
+
+export const SAMPLE_BUILDS: BuildGuideRecord[] = [
+  {
+    id: "b-doom-toads-bloodmage",
+    slug: "deadrabbit-doom-toads-bloodmage",
+    titlePt: "Sapos da Perdição (Doom Toads) — Bruxa Maga de Sangue (1 Botão / Endgame 1.0)",
+    titleEn: "[1.0] Doom Toads Bloodmage - Deadrabb1t",
+    summaryPt:
+      "Build endgame de 1 botão que usa Fraqueza Elemental (Elemental Weakness) para detonar instantaneamente Desfazer de Doedre (Doedre's Undoing) e Perdição Iminente (Imminent Doom) em cadeia, escalando dano massivo de Raio com Arquimago (Archmage) e defesa absurda com Mente Sobre a Matéria (Mind Over Matter) + Remanescentes de Mana.",
+    authorName: "Deadrabb1t",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "witch",
+    ascendancyId: "blood-mage",
+    mainSkillPt: "Fraqueza Elemental (Doom Toads)",
+    mainSkillEn: "Elemental Weakness",
+    buildType: "endgame",
+    budgetTier: "medio",
+    tierRank: "S",
+    difficulty: "Moderada",
+    tags: ["Endgame", "1 Botão", "Clear Insano", "Bossing", "Archmage", "Patch 1.0"],
+    pobCode: "eNrNV1tv2zYU_DOOM_TOADS_BLOODMAGE_1_0...",
+    votesCount: 2840,
+    updatedAt: "2026-12-23",
+    variants: [
+      {
+        id: "v-doom-toads-low",
+        namePt: "Low Budget — Transição Nível 84+ (Windscream + Fireflower)",
+        stageLabel: "Low Budget (Lv 84+)",
+        sortOrder: 0,
+        spiritTotal: 160,
+        ascendancyOrderPt: [
+          "1. Sanguimancia (Sanguimancy) — Concede Remanescentes de Vida e converte custo base para Vida",
+          "2. Sifão de Vitalidade (Vitality Siphon) — 20% do Dano de Feitiços roubado como Vida",
+          "3. Dilacerar a Carne (Sunder the Flesh) — Chance Crítica Base de Feitiços passa a ser 15%",
+          "4. Feridas Aferradas (Grasping Wounds) — 25% do dano recebido em Vida é diluído em 4s (ou Poder Carmesim / Crimson Power)",
+        ],
+        allocatedNodeIds: [
+          // Rota conectada na Árvore Oficial GGG (Bruxa -> Mind Over Matter + Mana + Maldições + Crítico)
+          "54447", "4739", "22419", "18407", "47555", "53697", "3041", "19240",
+          "46358", "30979", "44733", "1433", "31238", "45918", "44871", "30346",
+          "29695", "43736", "2254", "56216", "9485", "60685", "42736", "4203",
+          "49046", "8569", "46034", "41029", "25557", "55668", "29240", "31977",
+          "10159", "3567", "4828", "19044", "13769", "59636", "1826", "39037",
+          "57710", "8616", "46819", "14543", "3025", "38732", "42290", "52254",
+          "37991", "40345", "8540", "45230", "28229", "50485", "5314", "29009",
+          "59362", "62677", "47759", "11672", "48030", "41372", "6715", "116",
+          "517", "61027", "43893", "26739", "7777", "22873", "64318", "61063",
+          "38535",
+          // Ascendência Blood Mage (8 pts completos: Sanguimancy + Vitality Siphon + Sunder the Flesh + Grasping Wounds + Crimson Power)
+          "59822", "8415", "59342", "23416", "30117", "26383", "3165", "56162", "50192", "31223",
+        ],
+        skillSetups: [
+          {
+            id: "sg-dt-main",
+            rolePt: "Motor Principal (Detonação Doom Toads — 1 Botão)",
+            activeGem: {
+              namePt: "Fraqueza Elemental",
+              nameEn: "Elemental Weakness",
+              attribute: "INT",
+              isSupport: false,
+            },
+            supports: [
+              {
+                namePt: "Desfazer de Doedre",
+                nameEn: "Doedre's Undoing",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Perdição Iminente",
+                nameEn: "Imminent Doom",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Eco Arcano",
+                nameEn: "Spell Echo",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Conjuração Rápida I",
+                nameEn: "Rapid Casting I",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Área Amplificada I",
+                nameEn: "Magnified Area I",
+                attribute: "INT",
+                isSupport: true,
+              },
+            ],
+          },
+          {
+            id: "sg-dt-archmage",
+            rolePt: "Escalonamento de Dano (Espírito)",
+            activeGem: {
+              namePt: "Arquimago",
+              nameEn: "Archmage",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 100,
+            },
+            supports: [
+              {
+                namePt: "Maestria de Raio",
+                nameEn: "Lightning Mastery",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Clareza",
+                nameEn: "Clarity",
+                attribute: "INT",
+                isSupport: true,
+              },
+            ],
+          },
+          {
+            id: "sg-dt-remnants",
+            rolePt: "Sustain de Mana & Defesa MoM (Espírito)",
+            activeGem: {
+              namePt: "Remanescentes de Mana",
+              nameEn: "Mana Remnants",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 30,
+            },
+            supports: [
+              {
+                namePt: "Alcance de Coleta",
+                nameEn: "Vitality",
+                attribute: "STR",
+                isSupport: true,
+              },
+            ],
+          },
+          {
+            id: "sg-dt-blink",
+            rolePt: "Mobilidade & Remanescentes de Vida (Ascendência)",
+            activeGem: {
+              namePt: "Teleporte",
+              nameEn: "Blink",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 30,
+            },
+            supports: [
+              {
+                namePt: "Engenhosidade",
+                nameEn: "Ingenuity",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Segundo Fôlego",
+                nameEn: "Second Wind",
+                attribute: "DEX",
+                isSupport: true,
+              },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Arma Principal (Varinha)",
+            itemNamePt: "Varinha Rara de Arquimago",
+            itemNameEn: "Siphoning Wand",
+            baseTypeEn: "Siphoning Wand",
+            rarity: "rare",
+            runePt: "Soul Core de Velocidade de Conjuração",
+            implicitsPt: ["Concede Habilidade: Sifão de Poder (Power Siphon)"],
+            priorityStatsPt: [
+              "+4 a +5 Níveis de Feitiços de Raio/Todos",
+              "Mana Máxima (+140+)",
+              "Velocidade de Conjuração (Cast Speed)",
+              "Dano de Feitiços / Crítico",
+            ],
+            explicitsPt: [
+              "+4 ao nível de todas as Gemas de Feitiço",
+              "+160 de Mana Máxima",
+              "28% de aumento na Velocidade de Conjuração",
+              "85% de aumento no Dano de Feitiços",
+            ],
+          },
+          {
+            slotId: "offhand",
+            slotLabelPt: "Mão Secundária / Escudo",
+            itemNamePt: "Fenda Solar",
+            itemNameEn: "Sunsplinter",
+            baseTypeEn: "Array Buckler",
+            rarity: "unique",
+            implicitsPt: ["Concede Habilidade: Aparar (Parry)"],
+            priorityStatsPt: ["+Níveis de Feitiços Elementais", "Resistências Elementais"],
+            explicitsPt: [
+              "(100–300)% de aumento na Taxa de Evasão",
+              "+(1–3) ao nível de todas as Gemas de Fogo, Gelo ou Raio",
+              "+(10–25)% a todas as Resistências Elementais",
+            ],
+            flavorPt: "Excelente custo-benefício antes de migrar para um Foco Raro de Mana/ES.",
+          },
+          {
+            slotId: "helmet",
+            slotLabelPt: "Elmo",
+            itemNamePt: "Desdém de Atziri",
+            itemNameEn: "Atziri's Disdain",
+            baseTypeEn: "Gold Circlet",
+            rarity: "unique",
+            runePt: "Runa de Ferro (+20% Escudo de Energia)",
+            priorityStatsPt: ["Mana Máxima", "Vida como Escudo de Energia Extra"],
+            explicitsPt: [
+              "+(60–100) de Mana Máxima",
+              "(10–20)% de aumento na Raridade de Itens encontrados",
+              "Ganha (10–15)% da Vida Máxima como Escudo de Energia Extra",
+              "10% do Dano recebido ignora o Escudo de Energia",
+            ],
+          },
+          {
+            slotId: "body",
+            slotLabelPt: "Armadura Corporal",
+            itemNamePt: "Manto Raro de Escudo de Energia & Espírito",
+            itemNameEn: "Vile Robe",
+            baseTypeEn: "Vile Robe",
+            rarity: "rare",
+            runePt: "2x Runa de Ferro (+20% ES cada)",
+            priorityStatsPt: [
+              "Escudo de Energia Alto (alimenta Poder Carmesim)",
+              "+Espírito (para Arquimago + Remanescentes)",
+              "Resistências Elementais / Caos",
+            ],
+            explicitsPt: [
+              "+650 de Escudo de Energia",
+              "+50 de Espírito",
+              "+35% de Resistência a Raio",
+              "+34% de Resistência a Gelo",
+            ],
+          },
+          {
+            slotId: "amulet",
+            slotLabelPt: "Amuleto",
+            itemNamePt: "Brasa-flor",
+            itemNameEn: "Fireflower",
+            baseTypeEn: "Solar Amulet",
+            rarity: "unique",
+            implicitsPt: ["+(10–15) de Espírito"],
+            priorityStatsPt: ["+Níveis de Gemas", "Regeneração de Mana", "Espírito"],
+            explicitsPt: [
+              "(10–15)% de aumento na Raridade de Itens encontrados",
+              "+(1–4) ao nível de todas as Gemas de Fogo",
+              "(30–40)% de aumento na Taxa de Regeneração de Mana",
+              "Recebe 100 de Dano de Fogo ao Incendiar um Inimigo",
+            ],
+          },
+          {
+            slotId: "ring1",
+            slotLabelPt: "Anel Esquerdo",
+            itemNamePt: "Fragmentos dos Sonhos",
+            itemNameEn: "Dream Fragments",
+            baseTypeEn: "Sapphire Ring",
+            rarity: "unique",
+            implicitsPt: ["+(20–30)% de Resistência a Gelo"],
+            priorityStatsPt: ["% Mana Máxima", "Regeneração de Mana", "Imunidade a Congelamento"],
+            explicitsPt: [
+              "(10–15)% de aumento na Mana Máxima",
+              "(30–50)% de aumento na Taxa de Regeneração de Mana",
+              "Você não pode ser Resfriado ou Congelado",
+            ],
+          },
+          {
+            slotId: "ring2",
+            slotLabelPt: "Anel Direito",
+            itemNamePt: "Anel Raro de Mana & Conjuração",
+            itemNameEn: "Breach Ring",
+            baseTypeEn: "Breach Ring",
+            rarity: "rare",
+            implicitsPt: ["Qualidade máxima aumentada para 50%"],
+            priorityStatsPt: ["Mana Máxima", "Velocidade de Conjuração", "Inteligência", "Resistências"],
+            explicitsPt: [
+              "+155 de Mana Máxima",
+              "+26 de Inteligência",
+              "14% de aumento na Velocidade de Conjuração",
+              "+32% de Resistência a Fogo",
+            ],
+          },
+          {
+            slotId: "gloves",
+            slotLabelPt: "Luvas",
+            itemNamePt: "Luvas Raras de Mana & Resistências",
+            itemNameEn: "Sirenscale Gloves",
+            baseTypeEn: "Sirenscale Gloves",
+            rarity: "rare",
+            runePt: "Runa de Resistência Elemental",
+            priorityStatsPt: ["Mana Máxima", "Escudo de Energia", "Inteligência", "Resistências"],
+            explicitsPt: [
+              "+110 de Mana Máxima",
+              "+145 de Escudo de Energia",
+              "+24 de Inteligência",
+              "+30% de Resistência a Caos",
+            ],
+          },
+          {
+            slotId: "belt",
+            slotLabelPt: "Cinto",
+            itemNamePt: "Cinto Raro de Mana & Amuletos",
+            itemNameEn: "Fine Belt",
+            baseTypeEn: "Fine Belt",
+            rarity: "rare",
+            implicitsPt: ["Frascos aplicados em você possuem 20% mais Recuperação"],
+            priorityStatsPt: ["+Slots de Amuleto (Charm)", "Mana Máxima", "Vida Máxima", "Resistências"],
+            explicitsPt: [
+              "Possui 2 Espaços de Amuleto (Charm Slots)",
+              "+120 de Mana Máxima",
+              "+85 de Vida Máxima",
+              "+28% de Resistência a Fogo",
+            ],
+          },
+          {
+            slotId: "boots",
+            slotLabelPt: "Botas (Obrigatório no Low Budget)",
+            itemNamePt: "Grito do Vento",
+            itemNameEn: "Windscream",
+            baseTypeEn: "Feathered Sandals",
+            rarity: "unique",
+            runePt: "Runa de Resistência Elemental",
+            priorityStatsPt: ["Ativação de Maldição Sem Atraso", "Velocidade de Movimento"],
+            explicitsPt: [
+              "(15–20)% de aumento na Velocidade de Movimento",
+              "(50–100)% de aumento no Escudo de Energia",
+              "+(10–20) de Inteligência",
+              "+(10–20)% a todas as Resistências Elementais",
+              "Habilidades de Maldição não possuem atraso de ativação",
+            ],
+            flavorPt: "Peça-chave no Low Budget para detonar os Sapos da Perdição instantaneamente.",
+          },
+          {
+            slotId: "lifeFlask",
+            slotLabelPt: "Frasco de Vida",
+            itemNamePt: "Frasco de Vida Supremo (Instantâneo)",
+            itemNameEn: "Ultimate Life Flask",
+            baseTypeEn: "Ultimate Life Flask",
+            rarity: "magic",
+            priorityStatsPt: ["Recuperação Instantânea", "Cargas por Segundo"],
+            explicitsPt: [
+              "Recupera 920 de Vida em 3 segundos",
+              "50% da Recuperação aplicada Instantaneamente",
+              "Ganha 0,25 Cargas por segundo",
+            ],
+          },
+          {
+            slotId: "manaFlask",
+            slotLabelPt: "Frasco de Mana",
+            itemNamePt: "Frasco de Mana Supremo (Recarga Rápida)",
+            itemNameEn: "Ultimate Mana Flask",
+            baseTypeEn: "Ultimate Mana Flask",
+            rarity: "magic",
+            priorityStatsPt: ["Mana Recuperada", "Cargas Máximas"],
+            explicitsPt: [
+              "Recupera 310 de Mana em 3 segundos",
+              "35% de aumento na Quantidade Recuperada",
+              "25% de redução nas Cargas usadas",
+            ],
+          },
+          {
+            slotId: "charm1",
+            slotLabelPt: "Amuleto (Charm 1)",
+            itemNamePt: "Amuleto de Pedra (Anti-Stun)",
+            itemNameEn: "Stone Charm",
+            baseTypeEn: "Stone Charm",
+            rarity: "magic",
+            priorityStatsPt: ["Imunidade a Atordoamento", "Aumento de Duração"],
+            explicitsPt: [
+              "Ativa automaticamente ao ser Atordoado",
+              "Você não pode ser Atordoado por 2,5 segundos",
+            ],
+          },
+          {
+            slotId: "charm2",
+            slotLabelPt: "Amuleto (Charm 2)",
+            itemNamePt: "Amuleto de Degelo (Anti-Freeze)",
+            itemNameEn: "Thawing Charm",
+            baseTypeEn: "Thawing Charm",
+            rarity: "magic",
+            priorityStatsPt: ["Imunidade a Congelamento", "Cargas Máximas"],
+            explicitsPt: [
+              "Ativa automaticamente ao ser Congelado",
+              "Você não pode ser Congelado por 3 segundos",
+            ],
+          },
+          {
+            slotId: "charm3",
+            slotLabelPt: "Amuleto (Charm 3)",
+            itemNamePt: "Amuleto Dourado (Raridade)",
+            itemNameEn: "Golden Charm",
+            baseTypeEn: "Golden Charm",
+            rarity: "magic",
+            priorityStatsPt: ["Raridade de Itens", "Aumento de Duração"],
+            explicitsPt: [
+              "Ativa automaticamente ao abater um inimigo Raro ou Único",
+              "20% de aumento na Raridade de Itens encontrados por 1 segundo",
+            ],
+          },
+        ],
+        notesMarkdownPt: `### Como funciona a mecânica "Doom Toads" (Sapos da Perdição)
+1. **Reação em Cadeia de 1 Botão:** Ao conjurar **Fraqueza Elemental (Elemental Weakness)**, a gema de suporte **Desfazer de Doedre (Doedre's Undoing)** invoca os "sapos" de explosão e ativa **Perdição Iminente (Imminent Doom)** ao mesmo tempo.
+2. **Ativação Instantânea (Faster Curse Activation):** Para a explosão acontecer sem atraso e limpar telas inteiras instantaneamente, você precisa de *Faster Curse Activation*. No **Low Budget**, as botas **Windscream** resolvem isso de imediato; no **Mid/High Budget**, você substitui por **Joias (Jewels)** com *Faster Curse Activation* e ganha botas raras com 35% de velocidade de movimento e Mana.
+3. **Loop Infinito da Maga de Sangue (Blood Mage):** Graças à **Sanguimancia (Sanguimancy)** + **Sifão de Vitalidade (Vitality Siphon)**, suas habilidades usam Vida como combustível e o roubo de vida (20% Spell Leech) + **Remanescentes de Vida** enchem sua barra instantaneamente, deixando sua Mana 100% preservada.
+4. **Defesa & Dano via Mana (Archmage + Mind Over Matter):** Empilhe o máximo possível de **Mana Máxima**. O **Arquimago (Archmage)** transforma sua Mana em dano absurdo de Raio, enquanto **Mente Sobre a Matéria (Mind Over Matter)** + **Remanescentes de Mana (Mana Remnants)** fazem sua Mana absorver todo o dano recebido.`,
+      },
+      {
+        id: "v-doom-toads-high",
+        namePt: "Mid / High Budget — Joias Curse Activation + Endgame Min-Max",
+        stageLabel: "High Budget (Endgame)",
+        sortOrder: 1,
+        spiritTotal: 190,
+        ascendancyOrderPt: [
+          "1. Sanguimancia (Sanguimancy)",
+          "2. Sifão de Vitalidade (Vitality Siphon)",
+          "3. Dilacerar a Carne (Sunder the Flesh) — 15% Crit Base",
+          "4. Poder Carmesim (Crimson Power) — 100% do ES do Peitoral convertido em Vida Máxima",
+        ],
+        allocatedNodeIds: [
+          "54447", "4739", "22419", "18407", "47555", "53697", "3041", "19240",
+          "46358", "30979", "44733", "1433", "31238", "45918", "44871", "30346",
+          "29695", "43736", "2254", "56216", "9485", "60685", "42736", "4203",
+          "49046", "8569", "46034", "41029", "25557", "55668", "29240", "31977",
+          "10159", "3567", "4828", "19044", "13769", "59636", "1826", "39037",
+          "57710", "8616", "46819", "14543", "3025", "38732", "42290", "52254",
+          "37991", "40345", "8540", "45230", "28229", "50485", "5314", "29009",
+          "59362", "62677", "47759", "11672", "48030", "41372", "6715", "116",
+          "517", "61027", "43893", "26739", "7777", "22873", "64318", "61063",
+          "38535",
+          // Ascendência Blood Mage (8 pts completos Min-Max)
+          "59822", "8415", "59342", "23416", "30117", "26383", "3165", "56162", "50192", "31223",
+        ],
+        skillSetups: [
+          {
+            id: "sg-dt-high-main",
+            rolePt: "Motor Principal (Doom Toads 6-Link Min-Max)",
+            activeGem: {
+              namePt: "Fraqueza Elemental",
+              nameEn: "Elemental Weakness",
+              attribute: "INT",
+              isSupport: false,
+            },
+            supports: [
+              {
+                namePt: "Desfazer de Doedre",
+                nameEn: "Doedre's Undoing",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Perdição Iminente",
+                nameEn: "Imminent Doom",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Eco Arcano",
+                nameEn: "Spell Echo",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Conjuração Rápida I",
+                nameEn: "Rapid Casting I",
+                attribute: "INT",
+                isSupport: true,
+              },
+              {
+                namePt: "Foco Crítico",
+                nameEn: "Supercritical",
+                attribute: "INT",
+                isSupport: true,
+              },
+            ],
+          },
+          {
+            id: "sg-dt-high-archmage",
+            rolePt: "Arquimago + Remanescentes de Mana",
+            activeGem: {
+              namePt: "Arquimago",
+              nameEn: "Archmage",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 100,
+            },
+            supports: [
+              {
+                namePt: "Maestria de Raio",
+                nameEn: "Lightning Mastery",
+                attribute: "INT",
+                isSupport: true,
+              },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Arma Principal (Varinha Min-Max)",
+            itemNamePt: "Varinha +5 Feitiços & Mana Suprema",
+            itemNameEn: "Siphoning Wand",
+            baseTypeEn: "Siphoning Wand",
+            rarity: "rare",
+            runePt: "Soul Core de Dano Crítico de Feitiços",
+            implicitsPt: ["Concede Habilidade: Sifão de Poder (Power Siphon)"],
+            priorityStatsPt: ["+5 Níveis de Feitiços", "+180 Mana Máxima", "Cast Speed", "Crítico"],
+            explicitsPt: [
+              "+5 ao nível de todas as Gemas de Feitiço de Raio",
+              "+185 de Mana Máxima",
+              "34% de aumento na Velocidade de Conjuração",
+              "98% de aumento no Dano de Feitiços",
+            ],
+          },
+          {
+            slotId: "offhand",
+            slotLabelPt: "Mão Secundária (Foco Endgame)",
+            itemNamePt: "Foco Raro +2 Feitiços & Escudo de Energia",
+            itemNameEn: "Plumed Focus",
+            baseTypeEn: "Plumed Focus",
+            rarity: "rare",
+            runePt: "Runa de Ferro (+20% ES)",
+            priorityStatsPt: ["+2 Níveis de Feitiços", "Escudo de Energia Alto", "Mana Máxima", "Cast Speed"],
+            explicitsPt: [
+              "+2 ao nível de todas as Gemas de Feitiço",
+              "+340 de Escudo de Energia",
+              "+140 de Mana Máxima",
+              "22% de aumento na Velocidade de Conjuração",
+            ],
+          },
+          {
+            slotId: "helmet",
+            slotLabelPt: "Elmo Endgame",
+            itemNamePt: "Tiara Rara de Mana & Escudo de Energia",
+            itemNameEn: "Kamasan Tiara",
+            baseTypeEn: "Kamasan Tiara",
+            rarity: "rare",
+            runePt: "Runa de Ferro (+20% ES)",
+            priorityStatsPt: ["Escudo de Energia Alto", "Mana Máxima", "Inteligência", "Raridade"],
+            explicitsPt: [
+              "+420 de Escudo de Energia",
+              "+165 de Mana Máxima",
+              "+34 de Inteligência",
+              "+32% de Resistência a Caos",
+            ],
+          },
+          {
+            slotId: "body",
+            slotLabelPt: "Armadura Corporal (1.000+ ES)",
+            itemNamePt: "Veste Suprema de Escudo de Energia",
+            itemNameEn: "Vile Robe",
+            baseTypeEn: "Vile Robe",
+            rarity: "rare",
+            runePt: "2x Runa de Ferro (+20% ES cada)",
+            priorityStatsPt: ["1.000+ Escudo de Energia (vira +1.000 Vida via Crimson Power)", "+Espírito"],
+            explicitsPt: [
+              "+1.050 de Escudo de Energia",
+              "+60 de Espírito",
+              "+38% de Resistência a Caos",
+            ],
+          },
+          {
+            slotId: "amulet",
+            slotLabelPt: "Amuleto Min-Max",
+            itemNamePt: "Amuleto +3 Feitiços & Espírito",
+            itemNameEn: "Solar Amulet",
+            baseTypeEn: "Solar Amulet",
+            rarity: "rare",
+            implicitsPt: ["+(10–15) de Espírito"],
+            priorityStatsPt: ["+3 Níveis de Feitiços", "+Espírito", "% Mana Máxima", "Cast Speed"],
+            explicitsPt: [
+              "+3 ao nível de todas as Gemas de Feitiço",
+              "+48 de Espírito",
+              "10% de aumento na Mana Máxima",
+              "18% de aumento na Velocidade de Conjuração",
+            ],
+          },
+          {
+            slotId: "ring1",
+            slotLabelPt: "Anel Esquerdo (Breach Ring)",
+            itemNamePt: "Anel da Fenda de Mana & Crítico",
+            itemNameEn: "Breach Ring",
+            baseTypeEn: "Breach Ring",
+            rarity: "rare",
+            implicitsPt: ["Qualidade máxima aumentada para 50%"],
+            priorityStatsPt: ["Mana Máxima (Qualidade Mana)", "Cast Speed", "Inteligência"],
+            explicitsPt: [
+              "+230 de Mana Máxima",
+              "18% de aumento na Velocidade de Conjuração",
+              "+36 de Inteligência",
+              "+35% de Resistência a Raio",
+            ],
+          },
+          {
+            slotId: "ring2",
+            slotLabelPt: "Anel Direito (Breach Ring)",
+            itemNamePt: "Anel da Fenda de Mana & Resistências",
+            itemNameEn: "Breach Ring",
+            baseTypeEn: "Breach Ring",
+            rarity: "rare",
+            implicitsPt: ["Qualidade máxima aumentada para 50%"],
+            priorityStatsPt: ["Mana Máxima (Qualidade Mana)", "Regeneração de Mana", "Resistências"],
+            explicitsPt: [
+              "+225 de Mana Máxima",
+              "52% de aumento na Taxa de Regeneração de Mana",
+              "+35% de Resistência a Fogo",
+              "+34% de Resistência a Gelo",
+            ],
+          },
+          {
+            slotId: "gloves",
+            slotLabelPt: "Luvas Endgame",
+            itemNamePt: "Luvas de Escudo de Energia & Mana",
+            itemNameEn: "Sirenscale Gloves",
+            baseTypeEn: "Sirenscale Gloves",
+            rarity: "rare",
+            runePt: "Soul Core de Mana Máxima",
+            priorityStatsPt: ["Mana Máxima", "Escudo de Energia", "Inteligência", "Resistências"],
+            explicitsPt: [
+              "+150 de Mana Máxima",
+              "+240 de Escudo de Energia",
+              "+32 de Inteligência",
+              "+32% de Resistência a Caos",
+            ],
+          },
+          {
+            slotId: "belt",
+            slotLabelPt: "Cinto (Min-Max)",
+            itemNamePt: "Engenhosidade",
+            itemNameEn: "Ingenuity",
+            baseTypeEn: "Utility Belt",
+            rarity: "unique",
+            implicitsPt: [
+              "Possui (1–2) Espaços de Amuleto (Charm Slots)",
+              "20% da Recuperação de Frascos aplicada Instantaneamente",
+            ],
+            priorityStatsPt: ["Multiplicador de Anéis", "Escala Mana e Cast Speed dos Breach Rings"],
+            explicitsPt: [
+              "(20–30)% de aumento nos bônus recebidos do Anel Esquerdo",
+              "(20–30)% de aumento nos bônus recebidos do Anel Direito",
+              "Multiplica Mana Máxima, Inteligência e Cast Speed dos Breach Rings",
+            ],
+          },
+          {
+            slotId: "boots",
+            slotLabelPt: "Botas Raras Endgame",
+            itemNamePt: "Botas de Mana & 35% Velocidade",
+            itemNameEn: "Silk Slippers",
+            baseTypeEn: "Silk Slippers",
+            rarity: "rare",
+            runePt: "Runa de Resistência Elemental",
+            priorityStatsPt: ["35% Movement Speed", "+180 Mana", "Inteligência", "Resistências"],
+            explicitsPt: [
+              "35% de aumento na Velocidade de Movimento",
+              "+185 de Mana Máxima",
+              "+32 de Inteligência",
+              "Ativação de Maldição suprida por Joias dedicadas",
+            ],
+          },
+          {
+            slotId: "lifeFlask",
+            slotLabelPt: "Frasco de Vida (Único)",
+            itemNamePt: "Determinação de Olroth",
+            itemNameEn: "Olroth's Resolve",
+            baseTypeEn: "Ultimate Life Flask",
+            rarity: "unique",
+            priorityStatsPt: ["Overheal convertido em Guarda (Guard)"],
+            explicitsPt: [
+              "Recuperação instantânea de Vida",
+              "Excesso de recuperação de Vida concede Guarda (Guard) por 10 segundos",
+            ],
+          },
+          {
+            slotId: "manaFlask",
+            slotLabelPt: "Frasco de Mana (Único)",
+            itemNamePt: "Turbilhão Ardente",
+            itemNameEn: "Melting Maelstrom",
+            baseTypeEn: "Ultimate Mana Flask",
+            rarity: "unique",
+            priorityStatsPt: ["Recuperação Instantânea Total de Mana"],
+            explicitsPt: [
+              "Efeito não é removido ao atingir Mana cheia",
+              "Recupera toda a Mana Instantaneamente",
+            ],
+          },
+          {
+            slotId: "charm1",
+            slotLabelPt: "Amuleto (Charm 1)",
+            itemNamePt: "Amuleto de Pedra (Anti-Stun)",
+            itemNameEn: "Stone Charm",
+            baseTypeEn: "Stone Charm",
+            rarity: "magic",
+            priorityStatsPt: ["Imunidade a Atordoamento"],
+            explicitsPt: [
+              "Ativa automaticamente ao ser Atordoado",
+              "Você não pode ser Atordoado por 2,5 segundos",
+            ],
+          },
+          {
+            slotId: "charm2",
+            slotLabelPt: "Amuleto (Charm 2)",
+            itemNamePt: "Amuleto de Degelo (Anti-Freeze)",
+            itemNameEn: "Thawing Charm",
+            baseTypeEn: "Thawing Charm",
+            rarity: "magic",
+            priorityStatsPt: ["Imunidade a Congelamento"],
+            explicitsPt: [
+              "Ativa automaticamente ao ser Congelado",
+              "Você não pode ser Congelado por 3 segundos",
+            ],
+          },
+        ],
+        notesMarkdownPt: `### Transição para Mid & High Budget
+- **Troque Windscream por Joias:** Busque Joias (Sapphire/Time-Lost) com *Faster Curse Activation*, *Spell Critical Damage Bonus* e *Maximum Mana*. Isso libera o slot de Botas para 35% Movement Speed + Mana.
+- **Escalonamento de Mana (6.000+ Mana):** Com **Ingenuity** + dois Breach Rings de Mana/INT/Cast Speed + Amuleto raro *+3 Spell Skills* e *% Maximum Mana*, o dano de **Arquimago** derrete chefes Pinnacle em segundos.
+- **Poder Carmesim (Crimson Power):** No endgame, um peitoral raro com 1.000+ de Escudo de Energia concede +1.000 de Vida Máxima base, multiplicando tanto o pool de sobrevivência quanto o teto de overflow dos Remanescentes de Vida.`,
+      },
+    ],
+  },
+  {
+    id: "b-cyclone-duelist",
+    slug: "ciclone-mestre-das-armas-duelista-starter",
+    titlePt: "Ciclone / Corte Carregado — Duelista Mestre das Armas (League Starter ao Endgame)",
+    titleEn: "Cyclone / Charged Slash - Master At Arms Duelist",
+    summaryPt:
+      "Clear contínuo sem parar de se mover, escalando sangramento e dano físico puro. Excelente do Ato 1 até mapas T16 com investimento gradual.",
+    authorName: "KaelenARPG",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "duelist",
+    ascendancyId: "master-at-arms",
+    mainSkillPt: "Ciclone",
+    mainSkillEn: "Cyclone",
+    buildType: "starter",
+    budgetTier: "barato",
+    tierRank: "S",
+    difficulty: "Iniciante",
+    tags: ["League Starter", "Endgame", "Mapping", "SSF Viável"],
+    youtubeId: "dQw4w9WgXcQ",
+    pobCode: "eNrNV1tv2zYUfvevEDz0pY0S6UJy4...",
+    votesCount: 1428,
+    updatedAt: "2026-12-21",
+    variants: [
+      {
+        id: "v-cyc-starter",
+        namePt: "Campanha & Early Maps (Atos 1–6)",
+        stageLabel: "League Starter",
+        sortOrder: 0,
+        spiritTotal: 100,
+        ascendancyOrderPt: [
+          "1. Ritmo de Lâminas (Blade Tempo)",
+          "2. Maestria Marcial (Martial Mastery)",
+          "3. Golpe Sangrento (Crimson Flow)",
+          "4. Instinto de Sobrevivência (Battleborn)",
+        ],
+        allocatedNodeIds: [
+          "start-duelist",
+          "str-dex-1",
+          "str-dex-2",
+          "dex-2",
+          "not-crimson-blade",
+          "not-master-duelist",
+          "key-resolute",
+        ],
+        skillSetups: [
+          {
+            id: "sg-cyc-main",
+            rolePt: "Habilidade Principal (Clear & Boss)",
+            activeGem: {
+              namePt: "Ciclone",
+              nameEn: "Cyclone",
+              attribute: "DEX",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Brutalidade", nameEn: "Brutality", attribute: "STR", isSupport: true },
+              { namePt: "Ataques Rápidos I", nameEn: "Rapid Attacks I", attribute: "DEX", isSupport: true },
+              { namePt: "Sangramento I", nameEn: "Bleed I", attribute: "STR", isSupport: true },
+              { namePt: "Área Amplificada I", nameEn: "Magnified Area I", attribute: "INT", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-cyc-spirit",
+            rolePt: "Reserva de Espírito (Spirit)",
+            activeGem: {
+              namePt: "Arauto das Cinzas",
+              nameEn: "Herald of Ash",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 30,
+            },
+            supports: [
+              { namePt: "Área Amplificada I", nameEn: "Magnified Area I", attribute: "INT", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-cyc-defense",
+            rolePt: "Defesa & Mobilidade",
+            activeGem: {
+              namePt: "Dançarino do Vento",
+              nameEn: "Wind Dancer",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 30,
+            },
+            supports: [
+              { namePt: "Potência Ofuscante", nameEn: "Blinding Potency", attribute: "DEX", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Arma Principal",
+            itemNamePt: "Espada Grande de Dano Físico Alto",
+            itemNameEn: "High Phys Two-Handed Sword",
+            baseTypeEn: "Cultist Greathammer",
+            rarity: "rare",
+            runePt: "2x Runa de Ferro (+20% Dano Físico Local)",
+            priorityStatsPt: ["% Dano Físico", "Dano Físico Adicional", "Velocidade de Ataque"],
+            explicitsPt: [
+              "+145% de Dano Físico",
+              "Adiciona 24 a 48 de Dano Físico",
+              "+18% de Velocidade de Ataque",
+              "+3 para Nível de Habilidades Corpo a Corpo",
+            ],
+          },
+          {
+            slotId: "body",
+            slotLabelPt: "Armadura",
+            itemNamePt: "Couraça de Armadura & Evasão",
+            itemNameEn: "Armour/Evasion Chest",
+            baseTypeEn: "Full Plate",
+            rarity: "rare",
+            runePt: "2x Runa de Resistência Elemental",
+            priorityStatsPt: ["Vida Máxima", "Resistências Elementais", "Armadura/Evasão"],
+            explicitsPt: [
+              "+130 de Vida Máxima",
+              "+38% de Resistência de Fogo",
+              "+36% de Resistência de Raio",
+              "+85% de Armadura e Evasão",
+            ],
+          },
+          {
+            slotId: "belt",
+            slotLabelPt: "Cinto",
+            itemNamePt: "Cinto Pesado com Vida e Caos",
+            itemNameEn: "Heavy Belt (Life + Chaos Res)",
+            baseTypeEn: "Heavy Belt",
+            rarity: "rare",
+            priorityStatsPt: ["Vida Máxima", "Resistência de Caos", "Força"],
+            explicitsPt: [
+              "+95 de Vida Máxima",
+              "+24% de Resistência de Caos",
+              "+32 de Força",
+            ],
+          },
+          {
+            slotId: "ring1",
+            slotLabelPt: "Anel 1",
+            itemNamePt: "Anel de Aço (Físico + Roubo de Vida)",
+            itemNameEn: "Iron Ring (Flat Phys + Leech)",
+            baseTypeEn: "Iron Ring",
+            rarity: "rare",
+            priorityStatsPt: ["Dano Físico em Ataques", "Vida Máxima", "Resistências"],
+            explicitsPt: [
+              "Adiciona 9 a 16 de Dano Físico a Ataques",
+              "+68 de Vida Máxima",
+              "Rouba 1.2% do Dano Físico como Mana",
+            ],
+          },
+          {
+            slotId: "boots",
+            slotLabelPt: "Botas",
+            itemNamePt: "Botas com 30% Velocidade de Movimento",
+            itemNameEn: "30% MS Boots",
+            baseTypeEn: "Dragonscale Boots",
+            rarity: "rare",
+            priorityStatsPt: ["30% Velocidade de Movimento", "Vida Máxima", "Resistências"],
+            explicitsPt: [
+              "+30% de Velocidade de Movimento",
+              "+82 de Vida Máxima",
+              "+32% de Resistência de Gelo",
+            ],
+          },
+          {
+            slotId: "amulet",
+            slotLabelPt: "Amuleto",
+            itemNamePt: "Amuleto de Nível de Skills + Espírito",
+            itemNameEn: "+Melee Skills & Spirit Amulet",
+            baseTypeEn: "Solar Amulet",
+            rarity: "rare",
+            priorityStatsPt: ["+Espírito", "+Nível de Skills Melee", "Vida Máxima"],
+            explicitsPt: [
+              "+42 de Espírito",
+              "+2 para Nível de Habilidades Corpo a Corpo",
+              "+75 de Vida Máxima",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Como jogar no Leveling\n- Priorize sempre uma **arma com maior DPS físico** a cada Ato; use o comando de busca no Trade copiando o nome em inglês.\n- Pegue **Técnica Resoluta (Resolute Technique)** cedo para nunca errar ataques enquanto monta sua precisão.\n- Mantenha **Dançarino do Vento (Wind Dancer)** sempre ativo para mitigar dano em mapas amarelos.",
+      },
+      {
+        id: "v-cyc-endgame",
+        namePt: "Endgame T16 & Chefes Pinnacle",
+        stageLabel: "Endgame Min-Max",
+        sortOrder: 1,
+        spiritTotal: 160,
+        ascendancyOrderPt: [
+          "1. Ritmo de Lâminas (Blade Tempo)",
+          "2. Maestria Marcial (Martial Mastery)",
+          "3. Golpe Sangrento (Crimson Flow)",
+          "4. Execução Implacável (Relentless Execution)",
+        ],
+        allocatedNodeIds: [
+          "start-duelist",
+          "str-dex-1",
+          "str-dex-2",
+          "dex-2",
+          "dex-1",
+          "not-crimson-blade",
+          "not-master-duelist",
+          "not-tailwind-focus",
+          "jewel-s",
+          "not-heavy-impact",
+        ],
+        skillSetups: [
+          {
+            id: "sg-cyc-end",
+            rolePt: "Ciclone Crítico Endgame (6-Link)",
+            activeGem: {
+              namePt: "Ciclone",
+              nameEn: "Cyclone",
+              attribute: "DEX",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Brutalidade", nameEn: "Brutality", attribute: "STR", isSupport: true },
+              { namePt: "Ataques Rápidos I", nameEn: "Rapid Attacks I", attribute: "DEX", isSupport: true },
+              { namePt: "Área Concentrada", nameEn: "Concentrated Area", attribute: "INT", isSupport: true },
+              { namePt: "Empalamento", nameEn: "Impale", attribute: "STR", isSupport: true },
+              { namePt: "Supercrítico", nameEn: "Supercritical", attribute: "INT", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-cyc-end-spirit",
+            rolePt: "Reserva de Espírito (160 Spirit)",
+            activeGem: {
+              namePt: "Arauto do Gelo",
+              nameEn: "Herald of Ice",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 30,
+            },
+            supports: [
+              { namePt: "Área Amplificada I", nameEn: "Magnified Area I", attribute: "INT", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "belt",
+            slotLabelPt: "Cinto",
+            itemNamePt: "Caça-cabeças",
+            itemNameEn: "Headhunter",
+            baseTypeEn: "Heavy Belt",
+            rarity: "unique",
+            priorityStatsPt: ["Clear ultra-rápido em mapas T16 Juiced"],
+            implicitsPt: [
+              "Possui (1–2) Espaços de Amuleto (Charm Slots)",
+              "(20–30)% de aumento no Limiar de Atordoamento",
+            ],
+            explicitsPt: [
+              "+(40–60) de Vida Máxima",
+              "+(10–20) de Força",
+              "+(10–20) de Destreza",
+              "Ao abater um monstro Raro, rouba seus modificadores por 20 segundos",
+            ],
+            flavorPt: "O poder de um inimigo caído pertence a quem o derrubou.",
+          },
+          {
+            slotId: "gloves",
+            slotLabelPt: "Luvas",
+            itemNamePt: "Luvas de Velocidade de Ataque + Crítico",
+            itemNameEn: "Crit & Attack Speed Gloves",
+            baseTypeEn: "Titan Mitts",
+            rarity: "rare",
+            priorityStatsPt: ["Velocidade de Ataque", "Dano Físico Flat", "Chance de Crítico"],
+            explicitsPt: [
+              "+16% de Velocidade de Ataque",
+              "Adiciona 12 a 22 de Dano Físico a Ataques",
+              "+28% de Dano Crítico",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Transição para Endgame Crítico\n- Remova **Técnica Resoluta** assim que sua espada atingir +9% de chance base de crítico e sua precisão passar de 95%.\n- **Headhunter** acelera o farm de Breach e Delirium em mapas T16.",
+      },
+    ],
+  },
+  {
+    id: "b-ed-infernalist",
+    slug: "dreno-essencia-contagio-infernalista-starter",
+    titlePt: "Dreno de Essência + Contágio Chama Negra — Bruxa Infernalista",
+    titleEn: "ED Contagion Blackflame Infernalist League Starter",
+    summaryPt:
+      "Espalhe dano contínuo de caos em reação em cadeia por telas inteiras enquanto o Cão Infernal absorve parte do dano recebido.",
+    authorName: "VexWitch",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "witch",
+    ascendancyId: "infernalist",
+    mainSkillPt: "Dreno de Essência",
+    mainSkillEn: "Essence Drain",
+    buildType: "starter",
+    budgetTier: "ssf-zero",
+    tierRank: "S",
+    difficulty: "Iniciante",
+    tags: ["League Starter", "SSF", "Hardcore", "Mapping"],
+    votesCount: 1185,
+    updatedAt: "2026-12-21",
+    variants: [
+      {
+        id: "v-ed-starter",
+        namePt: "Starter SSF / Hardcore",
+        stageLabel: "League Starter",
+        sortOrder: 0,
+        spiritTotal: 100,
+        ascendancyOrderPt: [
+          "1. Cão Infernal Leal (Loyal Hellhound)",
+          "2. Carne Alterada (Altered Flesh)",
+          "3. Forma Demoníaca (Demonic Possession)",
+          "4. Pacto Pirético (Pyromantic Pact)",
+        ],
+        allocatedNodeIds: [
+          "start-witch",
+          "int-1",
+          "int-2",
+          "int-3",
+          "int-4",
+          "not-pure-energy",
+          "not-wither-touch",
+          "key-ci",
+        ],
+        skillSetups: [
+          {
+            id: "sg-ed-main",
+            rolePt: "Combo Principal (Caos DoT)",
+            activeGem: {
+              namePt: "Dreno de Essência",
+              nameEn: "Essence Drain",
+              attribute: "INT",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Foco Controlado", nameEn: "Controlled Destruction", attribute: "INT", isSupport: true },
+              { namePt: "Aflição Veloz", nameEn: "Swift Affliction", attribute: "DEX", isSupport: true },
+              { namePt: "Cadeia", nameEn: "Chain", attribute: "DEX", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-ed-contagion",
+            rolePt: "Propagação em Área",
+            activeGem: {
+              namePt: "Contágio",
+              nameEn: "Contagion",
+              attribute: "INT",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Área Amplificada I", nameEn: "Magnified Area I", attribute: "INT", isSupport: true },
+              { namePt: "Desencadear", nameEn: "Unleash", attribute: "INT", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "ring1",
+            slotLabelPt: "Anel 1",
+            itemNamePt: "Chama Negra",
+            itemNameEn: "Blackflame",
+            baseTypeEn: "Amethyst Ring",
+            rarity: "unique",
+            priorityStatsPt: ["Interação com Murchar (Wither)", "Resistência de Caos"],
+            implicitsPt: ["+(7–13)% de Resistência a Caos"],
+            explicitsPt: [
+              "(15–30)% de aumento na Taxa de Regeneração de Mana",
+              "Queimadura (Ignite) infligida por você causa Dano de Caos em vez de Fogo",
+              "(80–100)% de aumento na Magnitude de Queimadura",
+              "50% de redução na Duração de Queimadura nos inimigos",
+            ],
+          },
+          {
+            slotId: "body",
+            slotLabelPt: "Armadura",
+            itemNamePt: "Torso Fantasma",
+            itemNameEn: "Ghostwrithe",
+            baseTypeEn: "Tattered Robe",
+            rarity: "unique",
+            priorityStatsPt: ["Escudo de Energia Massivo", "Resistência de Caos"],
+            explicitsPt: [
+              "+100 de Escudo de Energia Máximo",
+              "25%–35% da Vida Máxima convertida em Escudo de Energia",
+              "+(29–37)% de Resistência a Caos",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Rotação de Combate\n1. Lance **Contágio (Contagion)** no primeiro pacote de inimigos.\n2. Dispare **Dreno de Essência (Essence Drain)** logo em seguida — quando o primeiro monstro cair, ambos os debuffs saltam automaticamente para o resto da tela.\n3. Em chefes, mantenha **Murchar (Wither)** no máximo de acúmulos.",
+      },
+    ],
+  },
+  {
+    id: "b-shadow-daggers",
+    slug: "shadow-daggers-boss-killer",
+    titlePt: "Adagas de Explosão Crítica — Sombra Infiltrador (One-Shot Chefes T16)",
+    titleEn: "Shadow Daggers Infiltrator - T16 Boss Killer",
+    summaryPt:
+      "Especialista em derreter chefes Pinnacle e mapas T16 com dano crítico extremo, evasão total via Acrobacia e mobilidade instantânea.",
+    authorName: "Screamheart",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "shadow",
+    ascendancyId: "infiltrator",
+    mainSkillPt: "Emboscada de Adagas",
+    mainSkillEn: "Viper Ambush",
+    buildType: "endgame",
+    budgetTier: "medio",
+    tierRank: "S",
+    difficulty: "Avançada",
+    tags: ["Bossing", "Endgame", "Crítico", "Velocidade"],
+    votesCount: 980,
+    updatedAt: "2026-12-22",
+    variants: [
+      {
+        id: "v-shd-end",
+        namePt: "Endgame Boss Killer",
+        stageLabel: "Endgame",
+        sortOrder: 0,
+        spiritTotal: 120,
+        ascendancyOrderPt: [
+          "1. Ponto Fraco (Exploit Weakness)",
+          "2. Lâmina Oculta (Hidden Edge)",
+          "3. Sombra Letal (Deadly Shade)",
+          "4. Execução Silenciosa (Silent Finisher)",
+        ],
+        allocatedNodeIds: [
+          "start-shadow",
+          "dex-int-1",
+          "dex-int-2",
+          "not-lethal-strike",
+          "not-lightning-rod",
+          "jewel-ne",
+          "key-acrobatics",
+        ],
+        skillSetups: [
+          {
+            id: "sg-shd-main",
+            rolePt: "Burst de Chefe",
+            activeGem: {
+              namePt: "Emboscada de Adagas",
+              nameEn: "Viper Ambush",
+              attribute: "DEX",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Supercrítico", nameEn: "Supercritical", attribute: "INT", isSupport: true },
+              { namePt: "Crítico Inexorável", nameEn: "Inexorable Critical", attribute: "INT", isSupport: true },
+              { namePt: "Veneno Concentrado", nameEn: "Deadly Poison", attribute: "DEX", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-shd-coc",
+            rolePt: "Trigger de Espírito",
+            activeGem: {
+              namePt: "Conjurar no Crítico",
+              nameEn: "Cast on Critical",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 60,
+            },
+            supports: [
+              { namePt: "Marca do Assassino", nameEn: "Assassin's Mark", attribute: "DEX", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "gloves",
+            slotLabelPt: "Luvas",
+            itemNamePt: "Mão do Saber e Agir",
+            itemNameEn: "Hand of Wisdom and Action",
+            baseTypeEn: "Spiral Wraps",
+            rarity: "unique",
+            priorityStatsPt: ["Escalonamento por INT/DEX"],
+            explicitsPt: [
+              "+(15–25) de Destreza",
+              "+(15–25) de Inteligência",
+              "Adiciona 1 a 10 de Dano de Raio a Ataques por cada 20 de Inteligência",
+              "1% de aumento na Velocidade de Ataque por cada 20 de Destreza",
+            ],
+          },
+          {
+            slotId: "belt",
+            slotLabelPt: "Cinto",
+            itemNamePt: "Engenhosidade",
+            itemNameEn: "Ingenuity",
+            baseTypeEn: "Utility Belt",
+            rarity: "unique",
+            implicitsPt: [
+              "Possui (1–2) Espaços de Amuleto (Charm Slots)",
+              "20% da Recuperação de Frascos aplicada Instantaneamente",
+            ],
+            priorityStatsPt: ["Multiplicador de Anéis"],
+            explicitsPt: [
+              "(20–30)% de aumento nos bônus obtidos dos Anéis equipados",
+              "Multiplica Destreza e Inteligência nos dois anéis",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Dica de Bossing\n- Empilhe Destreza e Inteligência nos dois anéis para maximizar o multiplicador do **Ingenuity** junto com **Hand of Wisdom and Action**.",
+      },
+    ],
+  },
+  {
+    id: "b-stormweaver-spark",
+    slug: "stormweaver-spark-archmage",
+    titlePt: "Centelha Arquimago (Spark Archmage) — Feiticeira Tecelã da Tempestade",
+    titleEn: "Spark Archmage Stormweaver",
+    summaryPt:
+      "Inunde a arena com centelhas de raio escaladas por Mana Máxima e Mente Sobre a Matéria (Mind Over Matter) para tankar e limpar tudo.",
+    authorName: "animeprincess",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "sorceress",
+    ascendancyId: "stormweaver",
+    mainSkillPt: "Centelha",
+    mainSkillEn: "Spark",
+    buildType: "endgame",
+    budgetTier: "medio",
+    tierRank: "S",
+    difficulty: "Moderada",
+    tags: ["Endgame", "Mapping", "Mana Stacker", "All-Rounder"],
+    votesCount: 1640,
+    updatedAt: "2026-12-22",
+    variants: [
+      {
+        id: "v-spk-main",
+        namePt: "Arquimago Mind Over Matter",
+        stageLabel: "Endgame",
+        sortOrder: 0,
+        spiritTotal: 120,
+        ascendancyOrderPt: [
+          "1. Força de Vontade (Force of Will)",
+          "2. Tempestade Constante (Constant Gale)",
+          "3. Choque Duplo (Strike Twice)",
+          "4. Recolhimento Tempestuoso (Scouring Winds)",
+        ],
+        allocatedNodeIds: [
+          "start-witch",
+          "int-2",
+          "int-5",
+          "not-archmage-will",
+          "key-eldritch",
+        ],
+        skillSetups: [
+          {
+            id: "sg-spk-main",
+            rolePt: "Habilidade Principal",
+            activeGem: {
+              namePt: "Centelha",
+              nameEn: "Spark",
+              attribute: "INT",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Perfurar", nameEn: "Pierce", attribute: "DEX", isSupport: true },
+              { namePt: "Aceleração de Projétil", nameEn: "Projectile Acceleration", attribute: "DEX", isSupport: true },
+              { namePt: "Eco Mágico", nameEn: "Spell Echo", attribute: "INT", isSupport: true },
+              { namePt: "Eficiência I", nameEn: "Efficiency I", attribute: "INT", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Varinha / Cajado",
+            itemNamePt: "Varinha +4 Nível de Feitiços de Raio + Mana",
+            itemNameEn: "+4 Lightning Spell Wand",
+            baseTypeEn: "Siphoning Wand",
+            rarity: "rare",
+            priorityStatsPt: ["+Nível de Feitiços de Raio", "Mana Máxima", "Velocidade de Conjuração"],
+            explicitsPt: [
+              "+4 para Nível de Habilidades de Raio",
+              "+165 de Mana Máxima",
+              "+26% de Velocidade de Conjuração",
+              "+85% de Dano de Raio",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Escalonamento de Mana\n- Toda **Mana Máxima** aumenta tanto seu DPS (via Arquimago) quanto sua piscina defensiva (via **Mind Over Matter**).",
+      },
+    ],
+  },
+  {
+    id: "b-monk-invoker",
+    slug: "monk-invoker-tempest-flurry",
+    titlePt: "Rajada Tempestuosa & Sino — Monge Invocador (Gelo/Raio)",
+    titleEn: "Tempest Flurry & Bell Invoker Monk",
+    summaryPt:
+      "Combate fluido de bastão combinando congelamento instantâneo, estilhaços do Arauto do Gelo e o Sino Tempestuoso para derreter chefes.",
+    authorName: "Jungroan",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "monk",
+    ascendancyId: "invoker",
+    mainSkillPt: "Rajada Tempestuosa",
+    mainSkillEn: "Tempest Flurry",
+    buildType: "starter",
+    budgetTier: "barato",
+    tierRank: "A",
+    difficulty: "Moderada",
+    tags: ["League Starter", "Bossing", "Mapping", "Elemental"],
+    votesCount: 892,
+    updatedAt: "2026-12-20",
+    variants: [
+      {
+        id: "v-mnk-main",
+        namePt: "Starter ao Endgame",
+        stageLabel: "All-Rounder",
+        sortOrder: 0,
+        spiritTotal: 110,
+        ascendancyOrderPt: [
+          "1. Sou o Trovão (I am the Thunder)",
+          "2. Sou a Nevasca (I am the Blizzard)",
+          "3. Meditação Desvinculada (Unbound Avatar)",
+          "4. Leve como o Vento (Lead Me Through Grace)",
+        ],
+        allocatedNodeIds: [
+          "start-shadow",
+          "dex-int-1",
+          "dex-int-2",
+          "not-lethal-strike",
+          "not-lightning-rod",
+        ],
+        skillSetups: [
+          {
+            id: "sg-mnk-main",
+            rolePt: "Ataque Principal",
+            activeGem: {
+              namePt: "Rajada Tempestuosa",
+              nameEn: "Tempest Flurry",
+              attribute: "DEX",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Ataques Rápidos I", nameEn: "Rapid Attacks I", attribute: "DEX", isSupport: true },
+              { namePt: "Sintonia com a Eletricidade", nameEn: "Lightning Attunement", attribute: "INT", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-mnk-spirit",
+            rolePt: "Reserva de Espírito",
+            activeGem: {
+              namePt: "Arauto do Gelo",
+              nameEn: "Herald of Ice",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 30,
+            },
+            supports: [
+              { namePt: "Sintonia com a Eletricidade", nameEn: "Lightning Attunement", attribute: "INT", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Bastão (Quarterstaff)",
+            itemNamePt: "Bastão Crítico Físico/Elemental",
+            itemNameEn: "High DPS Crit Quarterstaff",
+            baseTypeEn: "Gothic Quarterstaff",
+            rarity: "rare",
+            priorityStatsPt: ["Dano Físico/Raio", "Chance de Crítico", "Velocidade de Ataque"],
+            explicitsPt: [
+              "+130% de Dano Físico",
+              "+3.5% de Chance Base de Crítico",
+              "+20% de Velocidade de Ataque",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Combo do Sino\n- Acumule Combo com **Rajada Tempestuosa**, derrube o **Sino Tempestuoso (Tempest Bell)** em cima do chefe e continue atacando o sino para multiplicar o DPS em área.",
+      },
+    ],
+  },
+  {
+    id: "b-titan-slam",
+    slug: "titan-stampede-slam-starter",
+    titlePt: "Estouro Sísmico & Sangue de Gigante — Guerreiro Titã",
+    titleEn: "Stampede Slam Giant's Blood Titan",
+    summaryPt:
+      "Atropela mapas com explosões de Pós-Choque (Aftershock) e empunha uma maça de duas mãos em uma só mão com escudo via Sangue de Gigante.",
+    authorName: "Carnarius",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "warrior",
+    ascendancyId: "titan",
+    mainSkillPt: "Estouro Sísmico",
+    mainSkillEn: "Stampede",
+    buildType: "starter",
+    budgetTier: "ssf-zero",
+    tierRank: "A",
+    difficulty: "Iniciante",
+    tags: ["League Starter", "Hardcore", "SSF", "Tank"],
+    votesCount: 734,
+    updatedAt: "2026-12-19",
+    variants: [
+      {
+        id: "v-tit-main",
+        namePt: "Tank Hardcore & SSF",
+        stageLabel: "League Starter",
+        sortOrder: 0,
+        spiritTotal: 100,
+        ascendancyOrderPt: [
+          "1. Impacto Esmagador (Crushing Impacts)",
+          "2. Pós-Choque Terremoto (Earthbreaker)",
+          "3. Forma Hulking (Hulking Form)",
+          "4. Capacidade Colossal (Colossal Capacity)",
+        ],
+        allocatedNodeIds: [
+          "start-warrior",
+          "str-1",
+          "str-2",
+          "not-heavy-impact",
+          "not-titan-blood",
+          "key-giants-blood",
+          "key-resolute",
+        ],
+        skillSetups: [
+          {
+            id: "sg-tit-main",
+            rolePt: "Slam Principal",
+            activeGem: {
+              namePt: "Estouro Sísmico",
+              nameEn: "Stampede",
+              attribute: "STR",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Pós-Choque", nameEn: "Aftershock", attribute: "STR", isSupport: true },
+              { namePt: "Brutalidade", nameEn: "Brutality", attribute: "STR", isSupport: true },
+              { namePt: "Impacto Pesado", nameEn: "Heavy Swing", attribute: "STR", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Maça de Duas Mãos (1 Mão via Giant's Blood)",
+            itemNamePt: "Maça Colossal +6 Skills Melee",
+            itemNameEn: "Two-Hand Mace +6 Melee",
+            baseTypeEn: "Cultist Greathammer",
+            rarity: "rare",
+            priorityStatsPt: ["Dano Físico Alto", "+Nível de Skills Melee", "Força"],
+            explicitsPt: [
+              "+155% de Dano Físico",
+              "+5 para Nível de Habilidades Corpo a Corpo",
+              "+45 de Força",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Sobrevivência Máxima\n- Com **Sangue de Gigante (Giant's Blood)** você mantém um escudo com 50%+ de bloqueio enquanto bate com o dano base de uma maça de duas mãos.",
+      },
+    ],
+  },
+  {
+    id: "b-amazon-lightning-spear",
+    slug: "amazona-lanca-relampago-cacadora-starter",
+    titlePt: "Lança Relâmpago (Lightning Spear) — Caçadora Amazona (Clear Insano)",
+    titleEn: "Lightning Spear Amazon Huntress League Starter",
+    summaryPt:
+      "Arremesse lanças elétricas que se dividem pela tela inteira convertendo Precisão em Chance de Acerto Crítico com a ascendência Amazona.",
+    authorName: "Fubgun",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "huntress",
+    ascendancyId: "amazon",
+    mainSkillPt: "Lança Relâmpago",
+    mainSkillEn: "Lightning Spear",
+    buildType: "starter",
+    budgetTier: "barato",
+    tierRank: "S",
+    difficulty: "Iniciante",
+    tags: ["League Starter", "Mapping", "Crítico", "Velocidade"],
+    votesCount: 1510,
+    updatedAt: "2026-12-22",
+    variants: [
+      {
+        id: "v-amz-starter",
+        namePt: "Starter ao Endgame T16",
+        stageLabel: "League Starter",
+        sortOrder: 0,
+        spiritTotal: 120,
+        ascendancyOrderPt: [
+          "1. Golpe Crítico (Critical Strike)",
+          "2. Penetrar (Penetrate)",
+          "3. Infusão Elemental (Elemental Infusion)",
+          "4. Instinto Predatório (Predatory Instinct)",
+        ],
+        allocatedNodeIds: [
+          "start-ranger",
+          "dex-1",
+          "dex-2",
+          "not-lightning-rod",
+          "not-tailwind-focus",
+        ],
+        skillSetups: [
+          {
+            id: "sg-amz-main",
+            rolePt: "Habilidade Principal (Clear)",
+            activeGem: {
+              namePt: "Lança Relâmpago",
+              nameEn: "Lightning Spear",
+              attribute: "DEX",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Bifurcação", nameEn: "Volt", attribute: "INT", isSupport: true },
+              { namePt: "Ataques Rápidos I", nameEn: "Rapid Attacks I", attribute: "DEX", isSupport: true },
+              { namePt: "Sintonia com a Eletricidade", nameEn: "Lightning Attunement", attribute: "INT", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Lança (Spear)",
+            itemNamePt: "Lança de Precisão + Dano de Raio",
+            itemNameEn: "High Accuracy & Crit Spear",
+            baseTypeEn: "Seaglass Spear",
+            rarity: "rare",
+            priorityStatsPt: ["Precisão (Accuracy)", "Chance de Crítico", "Dano Elemental"],
+            explicitsPt: [
+              "+380 de Precisão (Accuracy Rating)",
+              "+3.8% de Chance Base de Crítico",
+              "Adiciona 25 a 140 de Dano de Raio",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Escalonamento da Amazona\n- Com **Critical Strike**, excesso de Precisão acima de 100% vira Chance de Crítico base — tornando lanças com mod de Accuracy extremamente baratas e poderosas no início da liga.",
+      },
+    ],
+  },
+  {
+    id: "b-druid-shaman-bear",
+    slug: "druida-xama-forma-urso-furia-elemental",
+    titlePt: "Forma de Urso & Fúria Elemental — Druida Xamã (Tank & Bossing)",
+    titleEn: "Bear Shapeshift Elemental Fury Shaman Druid",
+    summaryPt:
+      "Alterne entre forma de Urso para esmagar chefes com fúria sísmica e feitiços naturais de tempestade enquanto mantém regeneração massiva.",
+    authorName: "Ruetoo",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "druid",
+    ascendancyId: "shaman",
+    mainSkillPt: "Investida do Urso",
+    mainSkillEn: "Rampage",
+    buildType: "starter",
+    budgetTier: "barato",
+    tierRank: "A",
+    difficulty: "Moderada",
+    tags: ["League Starter", "Tank", "Bossing", "SSF Viável"],
+    votesCount: 845,
+    updatedAt: "2026-12-21",
+    variants: [
+      {
+        id: "v-dru-starter",
+        namePt: "Metamorfose Urso + Tempestade",
+        stageLabel: "League Starter",
+        sortOrder: 0,
+        spiritTotal: 100,
+        ascendancyOrderPt: [
+          "1. Coração Selvagem (Wildheart)",
+          "2. Fúria da Natureza (Nature's Fury)",
+          "3. Vínculo Ancestral (Ancestral Bond)",
+          "4. Avatar da Tempestade (Storm Avatar)",
+        ],
+        allocatedNodeIds: [
+          "start-druid",
+          "str-int-1",
+          "str-1",
+          "not-titan-blood",
+          "not-pure-energy",
+        ],
+        skillSetups: [
+          {
+            id: "sg-dru-main",
+            rolePt: "Forma de Urso Principal",
+            activeGem: {
+              namePt: "Investida do Urso",
+              nameEn: "Rampage",
+              attribute: "STR",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Pós-Choque", nameEn: "Aftershock", attribute: "STR", isSupport: true },
+              { namePt: "Impacto Pesado", nameEn: "Heavy Swing", attribute: "STR", isSupport: true },
+              { namePt: "Fúria Primordial", nameEn: "Rage", attribute: "STR", isSupport: true },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "body",
+            slotLabelPt: "Armadura",
+            itemNamePt: "Armadura Força/Inteligência com Vida e Espírito",
+            itemNameEn: "Armour/ES Life + Spirit Chest",
+            baseTypeEn: "Pilgrim Vestments",
+            rarity: "rare",
+            priorityStatsPt: ["Vida Máxima", "Armadura + Escudo de Energia", "Espírito"],
+            explicitsPt: [
+              "+125 de Vida Máxima",
+              "+45 de Espírito",
+              "+95% de Armadura e Escudo de Energia",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Dica de Metamorfose\n- Use seu **Weapon Set 1** para o modo Urso (Força/Dano Físico) e o **Weapon Set 2** para conjurar tempestades e maldições elementais antes de se transformar.",
+      },
+    ],
+  },
+  {
+    id: "b-plant-oracle-druid",
+    slug: "plant-oracle-druid-leveling-endgame",
+    titlePt: "Oráculo das Plantas (Emaranhar + Tempestade) — Druida Oráculo (Leveling ao Endgame)",
+    titleEn: "Plant Oracle Druid Leveling & Endgame Build Guide",
+    summaryPt:
+      "Use Emaranhar (Entangle) e Vinhas Açoitantes (Thrashing Vines) regados por Tempestade de Raios (Thunderstorm) para controlar e derreter telas inteiras com acertos críticos garantidos via Resultado Forçado (Forced Outcome).",
+    authorName: "Raxxanterax",
+    isVerified: true,
+    patchCode: "1.0.1",
+    classId: "druid",
+    ascendancyId: "oracle",
+    mainSkillPt: "Emaranhar (Plantas)",
+    mainSkillEn: "Entangle",
+    buildType: "starter",
+    budgetTier: "barato",
+    tierRank: "S",
+    difficulty: "Iniciante",
+    tags: ["League Starter", "Leveling", "Crítico", "Mapping", "SSF Viável"],
+    votesCount: 1790,
+    updatedAt: "2026-12-23",
+    variants: [
+      {
+        id: "v-plant-oracle-main",
+        namePt: "Leveling ao Endgame (Emaranhar + Tempestade)",
+        stageLabel: "Starter ao Endgame",
+        sortOrder: 0,
+        spiritTotal: 120,
+        ascendancyOrderPt: [
+          "1. Resultado Forçado (Forced Outcome) — Garante consistência extrema de Acertos Críticos",
+          "2. Caminhos Ocultos (Unseen Path) — Desbloqueia nós exclusivos na árvore de passivas",
+          "3. Presságio Inevitável (Inevitable Omen) — Amplifica dano crítico de feitiços",
+          "4. Visão do Destino (Foresight) — Defesa e controle contínuo contra chefes",
+        ],
+        allocatedNodeIds: [
+          "start-druid",
+          "str-int-1",
+          "int-1",
+          "int-2",
+          "not-pure-energy",
+        ],
+        skillSetups: [
+          {
+            id: "sg-po-entangle",
+            rolePt: "Clear Principal (Plantas + Controle)",
+            activeGem: {
+              namePt: "Emaranhar",
+              nameEn: "Entangle",
+              attribute: "INT",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Área Amplificada I", nameEn: "Magnified Area I", attribute: "INT", isSupport: true },
+              { namePt: "Conjuração Rápida I", nameEn: "Rapid Casting I", attribute: "INT", isSupport: true },
+              { namePt: "Eco Mágico", nameEn: "Spell Echo", attribute: "INT", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-po-vines",
+            rolePt: "Dano em Chefes (Alvo Único)",
+            activeGem: {
+              namePt: "Vinhas Açoitantes",
+              nameEn: "Thrashing Vines",
+              attribute: "INT",
+              isSupport: false,
+            },
+            supports: [
+              { namePt: "Foco Crítico", nameEn: "Supercritical", attribute: "INT", isSupport: true },
+              { namePt: "Conjuração Rápida I", nameEn: "Rapid Casting I", attribute: "INT", isSupport: true },
+            ],
+          },
+          {
+            id: "sg-po-coc",
+            rolePt: "Regar Plantas Automático (Espírito)",
+            activeGem: {
+              namePt: "Conjurar no Crítico",
+              nameEn: "Cast on Critical",
+              attribute: "SPIRIT",
+              isSupport: false,
+              spiritCost: 60,
+            },
+            supports: [
+              { namePt: "Tempestade de Raios", nameEn: "Thunderstorm", attribute: "INT", isSupport: false },
+            ],
+          },
+        ],
+        gearSlots: [
+          {
+            slotId: "weapon",
+            slotLabelPt: "Arma Principal (Cajado / Varinha)",
+            itemNamePt: "Cajado de Feitiços Físicos +Níveis",
+            itemNameEn: "Chiming Staff",
+            baseTypeEn: "Chiming Staff",
+            rarity: "rare",
+            runePt: "2x Runa da Visão (+Chance de Crítico de Feitiços)",
+            priorityStatsPt: ["+Níveis de Feitiços Físicos / Todos", "% Dano de Feitiços", "Velocidade de Conjuração"],
+            explicitsPt: [
+              "+4 ao nível de todas as Gemas de Feitiço Físico",
+              "95% de aumento no Dano de Feitiços",
+              "26% de aumento na Velocidade de Conjuração",
+              "45% de aumento na Taxa de Regeneração de Mana",
+            ],
+          },
+          {
+            slotId: "helmet",
+            slotLabelPt: "Elmo",
+            itemNamePt: "Tiara Rara de Escudo de Energia & Vida",
+            itemNameEn: "Kamasan Tiara",
+            baseTypeEn: "Kamasan Tiara",
+            rarity: "rare",
+            runePt: "Runa de Ferro (+20% Escudo de Energia)",
+            priorityStatsPt: ["Escudo de Energia", "Vida Máxima", "Resistências Elementais"],
+            explicitsPt: [
+              "+260 de Escudo de Energia",
+              "+85 de Vida Máxima",
+              "+32% de Resistência a Gelo",
+              "+28% de Resistência a Raio",
+            ],
+          },
+          {
+            slotId: "body",
+            slotLabelPt: "Armadura Corporal",
+            itemNamePt: "Veste Rara de Escudo de Energia & Espírito",
+            itemNameEn: "Vile Robe",
+            baseTypeEn: "Vile Robe",
+            rarity: "rare",
+            runePt: "2x Runa de Ferro (+20% ES cada)",
+            priorityStatsPt: ["Escudo de Energia", "+Espírito", "Vida Máxima", "Resistências"],
+            explicitsPt: [
+              "+520 de Escudo de Energia",
+              "+45 de Espírito",
+              "+95 de Vida Máxima",
+              "+35% de Resistência a Fogo",
+            ],
+          },
+          {
+            slotId: "amulet",
+            slotLabelPt: "Amuleto",
+            itemNamePt: "Amuleto +Níveis de Feitiço & Espírito",
+            itemNameEn: "Solar Amulet",
+            baseTypeEn: "Solar Amulet",
+            rarity: "rare",
+            implicitsPt: ["+(10–15) de Espírito"],
+            priorityStatsPt: ["+Nível de Feitiços", "Regeneração de Mana", "Chance de Crítico"],
+            explicitsPt: [
+              "+2 ao nível de todas as Gemas de Feitiço",
+              "+35 de Espírito",
+              "38% de aumento na Taxa de Regeneração de Mana",
+            ],
+          },
+          {
+            slotId: "ring1",
+            slotLabelPt: "Anel Esquerdo",
+            itemNamePt: "Presentes do Céu",
+            itemNameEn: "Gifts from Above",
+            baseTypeEn: "Prismatic Ring",
+            rarity: "unique",
+            implicitsPt: ["+(7–10)% a todas as Resistências Elementais"],
+            priorityStatsPt: ["Sinergia com Crítico Garantido", "Raridade de Itens", "Solo Consagrado"],
+            explicitsPt: [
+              "(20–30)% de aumento na Chance de Acerto Crítico",
+              "Cria Solo Consagrado ao causar Acerto Crítico",
+              "Bônus de Raridade de Itens ao abater inimigos com Crítico",
+            ],
+          },
+          {
+            slotId: "ring2",
+            slotLabelPt: "Anel Direito",
+            itemNamePt: "Semente do Cataclismo",
+            itemNameEn: "Seed of Cataclysm",
+            baseTypeEn: "Lazuli Ring",
+            rarity: "unique",
+            implicitsPt: ["+(20–30) de Mana Máxima"],
+            priorityStatsPt: ["Chance de Crítico de Feitiços", "Mana Máxima"],
+            explicitsPt: [
+              "Alto bônus de Chance de Acerto Crítico para Feitiços",
+              "Escalona a ativação contínua de Conjurar no Crítico (CoC)",
+            ],
+          },
+          {
+            slotId: "gloves",
+            slotLabelPt: "Luvas",
+            itemNamePt: "Escama Noturna",
+            itemNameEn: "Nightscale",
+            baseTypeEn: "Pauascale Gloves",
+            rarity: "unique",
+            runePt: "Núcleo d'Alma de Quipolatl (+Velocidade)",
+            priorityStatsPt: ["Velocidade de Conjuração", "Sinergia de Crítico"],
+            explicitsPt: [
+              "Aumento na Chance de Acerto Crítico e Velocidade de Conjuração",
+              "Acelera o ciclo de Emaranhar + Tempestade",
+            ],
+          },
+          {
+            slotId: "belt",
+            slotLabelPt: "Cinto",
+            itemNamePt: "Cinto Raro de Vida & Resistências",
+            itemNameEn: "Fine Belt",
+            baseTypeEn: "Fine Belt",
+            rarity: "rare",
+            priorityStatsPt: ["+Slots de Charm", "Vida Máxima", "Resistências"],
+            explicitsPt: [
+              "Possui 2 Espaços de Amuleto (Charm Slots)",
+              "+95 de Vida Máxima",
+              "+34% de Resistência a Fogo",
+              "+26% de Resistência a Caos",
+            ],
+          },
+          {
+            slotId: "boots",
+            slotLabelPt: "Botas",
+            itemNamePt: "Botas 30% Velocidade & Escudo de Energia",
+            itemNameEn: "Silk Slippers",
+            baseTypeEn: "Silk Slippers",
+            rarity: "rare",
+            runePt: "Runa do Deserto (+12% Res Fogo)",
+            priorityStatsPt: ["30% Velocidade de Movimento", "Vida / ES", "Resistências"],
+            explicitsPt: [
+              "30% de aumento na Velocidade de Movimento",
+              "+160 de Escudo de Energia",
+              "+75 de Vida Máxima",
+            ],
+          },
+          {
+            slotId: "lifeFlask",
+            slotLabelPt: "Frasco de Vida",
+            itemNamePt: "Frasco de Vida Supremo",
+            itemNameEn: "Ultimate Life Flask",
+            baseTypeEn: "Ultimate Life Flask",
+            rarity: "magic",
+            priorityStatsPt: ["Recuperação Instantânea", "Cargas por Segundo"],
+            explicitsPt: [
+              "Recupera 920 de Vida em 3 segundos",
+              "50% da Recuperação aplicada Instantaneamente",
+            ],
+          },
+          {
+            slotId: "manaFlask",
+            slotLabelPt: "Frasco de Mana",
+            itemNamePt: "Frasco de Mana Supremo",
+            itemNameEn: "Ultimate Mana Flask",
+            baseTypeEn: "Ultimate Mana Flask",
+            rarity: "magic",
+            priorityStatsPt: ["Quantidade Recuperada", "Cargas Máximas"],
+            explicitsPt: [
+              "Recupera 310 de Mana em 3 segundos",
+              "30% de aumento na Quantidade Recuperada",
+            ],
+          },
+          {
+            slotId: "charm1",
+            slotLabelPt: "Amuleto (Charm 1)",
+            itemNamePt: "Amuleto de Safira (Recompensa Ato 1)",
+            itemNameEn: "Sapphire Charm",
+            baseTypeEn: "Sapphire Charm",
+            rarity: "magic",
+            priorityStatsPt: ["Resistência a Gelo (Chefe Ato 1)"],
+            explicitsPt: [
+              "Ativa automaticamente ao receber Dano de Gelo",
+              "+25% de Resistência a Gelo por 3 segundos",
+            ],
+          },
+          {
+            slotId: "charm2",
+            slotLabelPt: "Amuleto (Charm 2)",
+            itemNamePt: "Amuleto de Pedra (Anti-Stun)",
+            itemNameEn: "Stone Charm",
+            baseTypeEn: "Stone Charm",
+            rarity: "magic",
+            priorityStatsPt: ["Imunidade a Atordoamento"],
+            explicitsPt: [
+              "Ativa automaticamente ao ser Atordoado",
+              "Você não pode ser Atordoado por 2,5 segundos",
+            ],
+          },
+        ],
+        notesMarkdownPt:
+          "### Como jogar com o Oráculo das Plantas\n1. **Regue suas Plantas:** Lance **Emaranhar (Entangle)** nos inimigos e conjura **Tempestade de Raios (Thunderstorm)** por cima para ativar explosões de sobrecrescimento.\n2. **Chefes:** Empilhe **Vinhas Açoitantes (Thrashing Vines)** sob o chefe enquanto o mantém desacelerado.\n3. **Transição Endgame:** Com **Resultado Forçado (Forced Outcome)**, conecte **Conjurar no Crítico (Cast on Critical)** para disparar Tempestade automaticamente.",
+      },
+    ],
+  },
+];
