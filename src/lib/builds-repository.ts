@@ -9,7 +9,13 @@ import {
 } from "@/data/poe2-catalog";
 import { loadMergedPoe2Catalog } from "@/lib/pob-catalog-loader";
 import { db, isDatabaseConfigured } from "@/db";
-import { builds as buildsTable, buildVariants } from "@/db/schema";
+import {
+  ascendancies as ascendanciesTable,
+  builds as buildsTable,
+  buildVariants,
+  patches as patchesTable,
+  poeClasses as poeClassesTable,
+} from "@/db/schema";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 export interface BuildFilterParams {
@@ -280,6 +286,119 @@ export const getBuildBySlug = cache(
     return list.find((b) => b.slug === slug) ?? null;
   }
 );
+
+export async function ensurePublishedBuildInDb(
+  slug: string
+): Promise<{ id: string; votesCount: number } | null> {
+  if (!isDatabaseConfigured || !db) return null;
+
+  const [existing] = await db
+    .select({ id: buildsTable.id, votesCount: buildsTable.votesCount })
+    .from(buildsTable)
+    .where(and(eq(buildsTable.slug, slug), eq(buildsTable.status, "published")))
+    .limit(1);
+
+  if (existing) return existing;
+
+  const sample = SAMPLE_BUILDS.find((b) => b.slug === slug);
+  if (!sample) return null;
+
+  const patchMeta =
+    PATCHES.find((p) => p.code === sample.patchCode) ?? PATCHES[0];
+  const classMeta = POE_CLASSES.find((c) => c.id === sample.classId);
+  const ascMeta = ALL_ASCENDANCIES.find((a) => a.id === sample.ascendancyId);
+
+  if (!patchMeta || !classMeta || !ascMeta) return null;
+
+  await db
+    .insert(patchesTable)
+    .values({
+      code: patchMeta.code,
+      name: patchMeta.name,
+      isCurrent: patchMeta.isCurrent,
+      releasedAt: new Date(patchMeta.releasedAt),
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(poeClassesTable)
+    .values({
+      id: classMeta.id,
+      namePt: classMeta.namePt,
+      nameEn: classMeta.nameEn,
+      primaryAttributes: classMeta.primaryAttributes,
+      accentColor: classMeta.accentColor,
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(ascendanciesTable)
+    .values({
+      id: ascMeta.id,
+      classId: ascMeta.classId,
+      namePt: ascMeta.namePt,
+      nameEn: ascMeta.nameEn,
+      taglinePt: ascMeta.taglinePt,
+    })
+    .onConflictDoNothing();
+
+  const [inserted] = await db
+    .insert(buildsTable)
+    .values({
+      slug: sample.slug,
+      titlePt: sample.titlePt,
+      titleEn: sample.titleEn,
+      summaryPt: sample.summaryPt,
+      authorName: sample.authorName,
+      isVerified: sample.isVerified,
+      patchCode: sample.patchCode,
+      classId: sample.classId,
+      ascendancyId: sample.ascendancyId,
+      mainSkillPt: sample.mainSkillPt,
+      mainSkillEn: sample.mainSkillEn,
+      buildType: sample.buildType,
+      budgetTier: sample.budgetTier,
+      tierRank: sample.tierRank,
+      difficulty: sample.difficulty,
+      tags: sample.tags,
+      youtubeUrl: sample.youtubeId ?? null,
+      pobCode: sample.pobCode ?? null,
+      votesCount: sample.votesCount,
+      status: "published",
+      updatedAt: new Date(sample.updatedAt),
+    })
+    .onConflictDoNothing()
+    .returning({ id: buildsTable.id, votesCount: buildsTable.votesCount });
+
+  if (inserted) {
+    for (const v of sample.variants) {
+      await db.insert(buildVariants).values({
+        buildId: inserted.id,
+        namePt: v.namePt,
+        stageLabel: v.stageLabel,
+        sortOrder: v.sortOrder,
+        skillSetups: v.skillSetups,
+        gearSlots: v.gearSlots,
+        passiveTreeData: {
+          allocatedNodeIds: v.allocatedNodeIds,
+          weaponSet2NodeIds: v.weaponSet2NodeIds ?? [],
+          ascendancyOrderPt: v.ascendancyOrderPt,
+          spiritTotal: v.spiritTotal,
+        },
+        notesMarkdownPt: v.notesMarkdownPt,
+      });
+    }
+    return inserted;
+  }
+
+  const [afterConflict] = await db
+    .select({ id: buildsTable.id, votesCount: buildsTable.votesCount })
+    .from(buildsTable)
+    .where(and(eq(buildsTable.slug, slug), eq(buildsTable.status, "published")))
+    .limit(1);
+
+  return afterConflict ?? null;
+}
 
 export function getClassMeta(classId: string) {
   return POE_CLASSES.find((c) => c.id === classId);

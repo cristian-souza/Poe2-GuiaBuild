@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -37,6 +37,7 @@ import {
 import { SkillGemsPanel } from "./skill-gems-panel";
 import { GearPaperdoll } from "./gear-paperdoll";
 import { BuildOverviewStats } from "./build-overview-stats";
+import { BuildCommentsSection } from "./build-comments-section";
 
 const PassiveTreeViewer = dynamic(
   () => import("./passive-tree-viewer").then((m) => m.PassiveTreeViewer),
@@ -143,6 +144,8 @@ export function BuildDetailClient({
   ascendancyNamePt,
   ascendancyNameEn,
   isAuthenticated = false,
+  currentUserId = null,
+  isAdmin = false,
   initialUpvoted = false,
 }: {
   build: BuildGuideRecord;
@@ -150,6 +153,8 @@ export function BuildDetailClient({
   ascendancyNamePt: string;
   ascendancyNameEn: string;
   isAuthenticated?: boolean;
+  currentUserId?: string | null;
+  isAdmin?: boolean;
   initialUpvoted?: boolean;
 }) {
   const router = useRouter();
@@ -187,6 +192,42 @@ export function BuildDetailClient({
   const [upvoted, setUpvoted] = useState(initialUpvoted);
   const [votesCount, setVotesCount] = useState(build.votesCount);
   const [voting, setVoting] = useState(false);
+  const [voteError, setVoteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setUpvoted(initialUpvoted);
+    setVotesCount(build.votesCount);
+  }, [build.slug, build.votesCount, initialUpvoted]);
+
+  useEffect(() => {
+    let active = true;
+    const syncVote = async () => {
+      try {
+        const res = await fetch(
+          `/api/builds/${encodeURIComponent(build.slug)}/vote`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => ({}))) as {
+          upvoted?: boolean;
+          votesCount?: number | null;
+        };
+        if (!active) return;
+        if (typeof data.upvoted === "boolean") {
+          setUpvoted(data.upvoted);
+        }
+        if (typeof data.votesCount === "number") {
+          setVotesCount(data.votesCount);
+        }
+      } catch {
+        // Mantém estado SSR
+      }
+    };
+    void syncVote();
+    return () => {
+      active = false;
+    };
+  }, [build.slug]);
 
   const handleToggleVote = async () => {
     if (!isAuthenticated) {
@@ -194,6 +235,7 @@ export function BuildDetailClient({
       return;
     }
     if (voting) return;
+    setVoteError(null);
     const prevUpvoted = upvoted;
     const prevCount = votesCount;
     setUpvoted(!prevUpvoted);
@@ -209,17 +251,26 @@ export function BuildDetailClient({
         router.push(`/entrar?callbackUrl=${encodeURIComponent(`/builds/${build.slug}`)}`);
         return;
       }
-      if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as {
+        upvoted?: boolean;
+        votesCount?: number;
+        error?: string;
+      };
+      if (!res.ok || typeof data.upvoted !== "boolean") {
         setUpvoted(prevUpvoted);
         setVotesCount(prevCount);
+        setVoteError(data.error ?? "Não foi possível registrar sua curtida.");
         return;
       }
-      const data = (await res.json()) as { upvoted: boolean; votesCount: number };
       setUpvoted(data.upvoted);
-      setVotesCount(data.votesCount);
+      if (typeof data.votesCount === "number") {
+        setVotesCount(data.votesCount);
+      }
+      router.refresh();
     } catch {
       setUpvoted(prevUpvoted);
       setVotesCount(prevCount);
+      setVoteError("Erro de conexão ao registrar curtida.");
     } finally {
       setVoting(false);
     }
@@ -905,6 +956,23 @@ export function BuildDetailClient({
           )}
         </div>
       )}
+
+      {voteError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-[#ef4444]/40 bg-[#2a151c] px-4 py-3 text-xs text-[#fecaca]"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[#f87171]" />
+          <span>{voteError}</span>
+        </div>
+      )}
+
+      <BuildCommentsSection
+        slug={build.slug}
+        isAuthenticated={isAuthenticated}
+        currentUserId={currentUserId}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }

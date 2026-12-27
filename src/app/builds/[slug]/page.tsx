@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { buildVotes } from "@/db/schema";
+import { buildVotes, users } from "@/db/schema";
+import { isUserAdmin } from "@/lib/admin-auth";
 import {
   getAscendancyMeta,
   getBuildBySlug,
@@ -52,19 +53,38 @@ export default async function BuildDetailPage({
   }
 
   let initialUpvoted = false;
-  if (session?.user?.id && db && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(build.id)) {
+  let isAdmin = false;
+  if (session?.user?.id && db) {
     try {
-      const [vote] = await db
-        .select({ buildId: buildVotes.buildId })
-        .from(buildVotes)
-        .where(
-          and(
-            eq(buildVotes.userId, session.user.id),
-            eq(buildVotes.buildId, build.id)
-          )
+      const [voteRow, dbUserRow] = await Promise.all([
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          build.id
         )
-        .limit(1);
-      initialUpvoted = Boolean(vote);
+          ? db
+              .select({ buildId: buildVotes.buildId })
+              .from(buildVotes)
+              .where(
+                and(
+                  eq(buildVotes.userId, session.user.id),
+                  eq(buildVotes.buildId, build.id)
+                )
+              )
+              .limit(1)
+              .then((rows) => rows[0] ?? null)
+          : Promise.resolve(null),
+        db
+          .select({
+            role: users.role,
+            email: users.email,
+            emailVerified: users.emailVerified,
+          })
+          .from(users)
+          .where(eq(users.id, session.user.id))
+          .limit(1)
+          .then((rows) => rows[0] ?? null),
+      ]);
+      initialUpvoted = Boolean(voteRow);
+      isAdmin = dbUserRow ? isUserAdmin(dbUserRow) : false;
     } catch {
       initialUpvoted = false;
     }
@@ -106,6 +126,8 @@ export default async function BuildDetailPage({
           ascendancyNamePt={ascendancy?.namePt ?? build.ascendancyId}
           ascendancyNameEn={ascendancy?.nameEn ?? build.ascendancyId}
           isAuthenticated={Boolean(session?.user?.id)}
+          currentUserId={session?.user?.id ?? null}
+          isAdmin={isAdmin}
           initialUpvoted={initialUpvoted}
         />
       </Suspense>
