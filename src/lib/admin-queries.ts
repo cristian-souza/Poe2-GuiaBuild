@@ -1,8 +1,7 @@
-import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   builds,
-  buildVotes,
   comments,
   userSavedBuilds,
   users,
@@ -101,18 +100,21 @@ const EMPTY_OVERVIEW: AdminOverviewPayload = {
   comments: [],
 };
 
+function toIsoSafe(value: Date | string | null | undefined): string {
+  if (!value) return new Date(0).toISOString();
+  if (value instanceof Date) return value.toISOString();
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? new Date(0).toISOString()
+    : parsed.toISOString();
+}
+
 export async function getAdminOverviewData(): Promise<AdminOverviewPayload> {
   if (!db) return EMPTY_OVERVIEW;
 
+  // Consolida contagens em 1 consulta + 6 consultas de listagem (respeitando pool max: 10)
   const [
-    totalUsersRows,
-    verifiedCreatorsRows,
-    verifiedEmailsRows,
-    publishedBuildsRows,
-    draftBuildsRows,
-    savedBuildsCountRows,
-    totalVotesRows,
-    totalCommentsRows,
+    countsResult,
     userRows,
     userPublishedCounts,
     userSavedCounts,
@@ -120,23 +122,17 @@ export async function getAdminOverviewData(): Promise<AdminOverviewPayload> {
     savedBuildRows,
     commentRows,
   ] = await Promise.all([
-    db.select({ value: count() }).from(users),
-    db
-      .select({ value: count() })
-      .from(users)
-      .where(eq(users.isVerifiedCreator, true)),
-    db
-      .select({ value: count() })
-      .from(users)
-      .where(isNotNull(users.emailVerified)),
-    db
-      .select({ value: count() })
-      .from(builds)
-      .where(eq(builds.status, "published")),
-    db.select({ value: count() }).from(builds).where(eq(builds.status, "draft")),
-    db.select({ value: count() }).from(userSavedBuilds),
-    db.select({ value: count() }).from(buildVotes),
-    db.select({ value: count() }).from(comments),
+    db.execute(sql`
+      SELECT
+        (SELECT count(*)::int FROM users) AS total_users,
+        (SELECT count(*)::int FROM users WHERE is_verified_creator = true) AS verified_creators,
+        (SELECT count(*)::int FROM users WHERE email_verified IS NOT NULL) AS verified_emails,
+        (SELECT count(*)::int FROM builds WHERE status = 'published') AS published_builds,
+        (SELECT count(*)::int FROM builds WHERE status = 'draft') AS draft_builds,
+        (SELECT count(*)::int FROM user_saved_builds) AS saved_builds,
+        (SELECT count(*)::int FROM build_votes) AS total_votes,
+        (SELECT count(*)::int FROM comments) AS total_comments
+    `),
     db
       .select({
         id: users.id,
@@ -224,6 +220,10 @@ export async function getAdminOverviewData(): Promise<AdminOverviewPayload> {
       .limit(200),
   ]);
 
+  const countsRow = (
+    Array.isArray(countsResult) ? countsResult[0] : undefined
+  ) as Record<string, unknown> | undefined;
+
   const publishedMap = new Map<string, number>();
   for (const row of userPublishedCounts) {
     if (row.authorId) publishedMap.set(row.authorId, Number(row.value ?? 0));
@@ -236,14 +236,14 @@ export async function getAdminOverviewData(): Promise<AdminOverviewPayload> {
 
   return {
     stats: {
-      totalUsers: Number(totalUsersRows[0]?.value ?? 0),
-      verifiedCreators: Number(verifiedCreatorsRows[0]?.value ?? 0),
-      verifiedEmails: Number(verifiedEmailsRows[0]?.value ?? 0),
-      publishedBuilds: Number(publishedBuildsRows[0]?.value ?? 0),
-      draftBuilds: Number(draftBuildsRows[0]?.value ?? 0),
-      savedBuilds: Number(savedBuildsCountRows[0]?.value ?? 0),
-      totalVotes: Number(totalVotesRows[0]?.value ?? 0),
-      totalComments: Number(totalCommentsRows[0]?.value ?? 0),
+      totalUsers: Number(countsRow?.total_users ?? userRows.length),
+      verifiedCreators: Number(countsRow?.verified_creators ?? 0),
+      verifiedEmails: Number(countsRow?.verified_emails ?? 0),
+      publishedBuilds: Number(countsRow?.published_builds ?? 0),
+      draftBuilds: Number(countsRow?.draft_builds ?? 0),
+      savedBuilds: Number(countsRow?.saved_builds ?? savedBuildRows.length),
+      totalVotes: Number(countsRow?.total_votes ?? 0),
+      totalComments: Number(countsRow?.total_comments ?? commentRows.length),
     },
     users: userRows.map((u) => ({
       id: u.id,
@@ -256,11 +256,11 @@ export async function getAdminOverviewData(): Promise<AdminOverviewPayload> {
       hasPassword: Boolean(u.passwordHash),
       publishedBuildsCount: publishedMap.get(u.id) ?? 0,
       savedBuildsCount: savedMap.get(u.id) ?? 0,
-      createdAt: u.createdAt.toISOString(),
+      createdAt: toIsoSafe(u.createdAt),
     })),
     builds: buildRows.map((b) => ({
       ...b,
-      updatedAt: b.updatedAt.toISOString(),
+      updatedAt: toIsoSafe(b.updatedAt),
     })),
     savedBuilds: savedBuildRows.map((sb) => ({
       id: sb.id,
@@ -272,12 +272,12 @@ export async function getAdminOverviewData(): Promise<AdminOverviewPayload> {
       userId: sb.userId,
       ownerName: sb.ownerName ?? "Exilado",
       ownerEmail: sb.ownerEmail ?? "",
-      updatedAt: sb.updatedAt.toISOString(),
+      updatedAt: toIsoSafe(sb.updatedAt),
     })),
     comments: commentRows.map((c) => ({
       id: c.id,
       body: c.body,
-      createdAt: c.createdAt.toISOString(),
+      createdAt: toIsoSafe(c.createdAt),
       userId: c.userId,
       authorName: c.authorName ?? "Exilado",
       authorEmail: c.authorEmail ?? "",

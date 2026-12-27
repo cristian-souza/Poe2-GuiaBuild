@@ -25,31 +25,43 @@ describe("admin-auth", () => {
     assert.equal(isAdminEmail("CRISTIANSOUZA_DEV@OUTLOOK.COM", envList), true);
     assert.equal(isAdminEmail("normal@example.com", envList), false);
 
-    assert.equal(isUserAdmin({ role: "admin", email: "any@example.com" }, ""), true);
+    assert.equal(isUserAdmin({ role: "admin", email: "any@example.com" }, "", true), true);
     assert.equal(
       isUserAdmin(
         { role: "user", email: "cristiansouza_dev@outlook.com", emailVerified: true },
-        envList
+        envList,
+        true
       ),
       true
     );
-    // Segurança: e-mail em ADMIN_EMAILS sem emailVerified NÃO recebe promoção
+    // Quando REQUIRE_EMAIL_VERIFICATION=true: e-mail em ADMIN_EMAILS sem emailVerified NÃO recebe promoção
     assert.equal(
       isUserAdmin(
         { role: "user", email: "cristiansouza_dev@outlook.com", emailVerified: false },
-        envList
+        envList,
+        true
       ),
       false
     );
     assert.equal(
       isUserAdmin(
         { role: "user", email: "cristiansouza_dev@outlook.com", emailVerified: null },
-        envList
+        envList,
+        true
       ),
       false
     );
-    assert.equal(isUserAdmin({ role: "creator", email: "c@example.com", emailVerified: true }, envList), false);
-    assert.equal(isUserAdmin({ role: "user", email: "u@example.com", emailVerified: true }, envList), false);
+    // Quando REQUIRE_EMAIL_VERIFICATION=false: conta existente em ADMIN_EMAILS é reconhecida normalmente
+    assert.equal(
+      isUserAdmin(
+        { role: "user", email: "cristiansouza_dev@outlook.com", emailVerified: null },
+        envList,
+        false
+      ),
+      true
+    );
+    assert.equal(isUserAdmin({ role: "creator", email: "c@example.com", emailVerified: true }, envList, true), false);
+    assert.equal(isUserAdmin({ role: "user", email: "u@example.com", emailVerified: true }, envList, true), false);
   });
 
   it("rejeita JSON null, arrays e primitivos em isPlainJsonObject", () => {

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { isEmailVerificationEnabled } from "./email-verification";
 
 export const ADMIN_ROLES = ["user", "creator", "admin"] as const;
 export type UserRole = (typeof ADMIN_ROLES)[number];
@@ -40,10 +41,11 @@ export function isUserAdmin(
     email?: string | null;
     emailVerified?: Date | boolean | null;
   },
-  rawEnv: string | undefined = process.env.ADMIN_EMAILS
+  rawEnv: string | undefined = process.env.ADMIN_EMAILS,
+  requireVerifiedEmail: boolean = isEmailVerificationEnabled()
 ): boolean {
   if (user.role === "admin") return true;
-  if (!user.emailVerified) return false;
+  if (requireVerifiedEmail && !user.emailVerified) return false;
   return isAdminEmail(user.email, rawEnv);
 }
 
@@ -149,7 +151,7 @@ export async function requireAdminSession(): Promise<AdminSessionResult> {
 
   if (
     dbUser.role !== "admin" &&
-    Boolean(dbUser.emailVerified) &&
+    (!isEmailVerificationEnabled() || Boolean(dbUser.emailVerified)) &&
     isAdminEmail(dbUser.email)
   ) {
     await db
