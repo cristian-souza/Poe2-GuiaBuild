@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg-base: #12121f;
+  --color-bg-surface: #1b1b2b;
+  --color-bg-card: #232333;
+  --color-bg-elevated: #2d2d40;
+  --color-bg-hover: #363647;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+
+  --color-accent-gold: #f2bf43;
+  --color-accent-orange: #fc7c00;
+  --color-accent-crimson: #e03e48;
+
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #ceced6;
+  --color-text-muted: #a9a9b8;
+
+  --font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-cinzel), "Cinzel", "DM Sans", Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #12121f;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
+h3,
+h4 {
+  font-family: var(--font-sans);
+}
+
+select option {
+  background-color: #1b1b2b;
+  color: #ffffff;
+}
+
+/* Scrollbar discreta no tema dark */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #12121f;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #363647;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #4b4b63;
+}
+
+/* Foco acessível para navegação por teclado */
+:focus-visible {
+  outline: 2px solid #f2bf43;
+  outline-offset: 2px;
+}
