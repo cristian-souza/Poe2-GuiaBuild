@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { count, desc, eq } from "drizzle-orm";
 import {
@@ -6,6 +7,7 @@ import {
   FileCode2,
   FolderKanban,
   MailCheck,
+  Shield,
   ShieldCheck,
   ThumbsUp,
   Upload,
@@ -13,6 +15,7 @@ import {
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { builds, buildVotes, userSavedBuilds, users } from "@/db/schema";
+import { isUserAdmin } from "@/lib/admin-auth";
 import { isPoeOAuthConfigured } from "@/lib/poe2-api";
 import type { SavedBuildItem } from "@/components/profile/profile-builds-client";
 import {
@@ -132,6 +135,11 @@ export default async function ProfilePage() {
     "pt-BR",
     { month: "short", year: "numeric" }
   );
+  const canAccessAdmin = isUserAdmin({
+    role: profileUser.role,
+    email: profileUser.email,
+    emailVerified: profileUser.emailVerified,
+  });
 
   return (
     <div className="space-y-6">
@@ -178,6 +186,17 @@ export default async function ProfilePage() {
             </div>
           </div>
         </div>
+
+        {canAccessAdmin && (
+          <Link
+            href="/admin"
+            prefetch={false}
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#f2bf43]/40 bg-[#f2bf43]/15 px-4 py-2.5 text-xs font-extrabold text-[#f2bf43] shadow-md shadow-[#fc7c00]/10 transition hover:bg-[#f2bf43] hover:text-[#12121f]"
+          >
+            <Shield className="h-4 w-4" />
+            Painel Admin
+          </Link>
+        )}
       </header>
 
       {/* Cards de resumo do usuário */}
