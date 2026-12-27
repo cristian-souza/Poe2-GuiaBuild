@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { loadMergedPoe2Catalog } from "@/lib/pob-catalog-loader";
+import { getCatalogEntities } from "@/lib/catalog-repository";
 import { ItemTooltipCard } from "@/components/poe2/item-tooltip";
 import type { GameEntityItem } from "@/data/poe2-catalog";
 
@@ -163,7 +163,7 @@ export default async function DatabasePage({
   );
   const pageSize = 36;
 
-  const catalog = loadMergedPoe2Catalog();
+  const catalog = await getCatalogEntities();
 
   const filtered = catalog.items.filter((e) => {
     if (typeFilter && e.type !== typeFilter) return false;

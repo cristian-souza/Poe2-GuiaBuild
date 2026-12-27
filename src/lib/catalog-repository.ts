@@ -1,0 +1,175 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { ilike, or } from "drizzle-orm";
+import { db, isDatabaseConfigured } from "@/db";
+import { gameEntitiesDb } from "@/db/schema";
+import type { GameEntityItem } from "@/data/poe2-catalog";
+import { loadMergedPoe2Catalog } from "@/lib/pob-catalog-loader";
+
+interface StoredStatsJson {
+  baseTypePt?: string;
+  propertiesPt?: string[];
+  requirementsPt?: string;
+  implicitsPt?: string[];
+  explicitsPt?: string[];
+  flavorPt?: string | null;
+  spiritCost?: number | null;
+  tags?: string[];
+  aliases?: string[];
+  iconPath?: string;
+  officialImageUrl?: string;
+  officialStaticId?: string;
+  patchStatus?: GameEntityItem["patchStatus"];
+  patchChangeNotePt?: string;
+}
+
+function mapDbRowToEntity(
+  row: typeof gameEntitiesDb.$inferSelect
+): GameEntityItem {
+  const stats = (row.statsJson ?? {}) as StoredStatsJson;
+  return {
+    id: row.id,
+    type: row.type as GameEntityItem["type"],
+    namePt: row.namePt,
+    nameEn: row.nameEn,
+    baseTypeEn: row.baseTypeEn ?? undefined,
+    baseTypePt: stats.baseTypePt,
+    rarity: row.rarity as GameEntityItem["rarity"],
+    attribute: (row.attribute ?? undefined) as GameEntityItem["attribute"],
+    slot: row.slot ?? undefined,
+    propertiesPt: stats.propertiesPt,
+    requirementsPt: stats.requirementsPt,
+    implicitsPt: stats.implicitsPt,
+    explicitsPt: Array.isArray(stats.explicitsPt) ? stats.explicitsPt : [],
+    flavorPt: stats.flavorPt ?? undefined,
+    spiritCost: stats.spiritCost ?? undefined,
+    tags: stats.tags,
+    aliases: stats.aliases,
+    iconPath: stats.iconPath,
+    officialImageUrl: stats.officialImageUrl,
+    officialStaticId: stats.officialStaticId,
+    patchCode: row.patchCode,
+    patchStatus: stats.patchStatus,
+    patchChangeNotePt: stats.patchChangeNotePt,
+  };
+}
+
+export interface CatalogCounts {
+  uniques: number;
+  gems: number;
+  supports: number;
+  runes: number;
+  currency: number;
+  bases: number;
+}
+
+export interface CatalogRepositoryResult {
+  items: GameEntityItem[];
+  source: "postgres" | "merged-json";
+  counts: CatalogCounts;
+  syncedAt: string | null;
+}
+
+function computeCounts(items: GameEntityItem[]): CatalogCounts {
+  const counts: CatalogCounts = {
+    uniques: 0,
+    gems: 0,
+    supports: 0,
+    runes: 0,
+    currency: 0,
+    bases: 0,
+  };
+  for (const item of items) {
+    if (item.type === "unique") counts.uniques++;
+    else if (item.type === "gem") counts.gems++;
+    else if (item.type === "support") counts.supports++;
+    else if (item.type === "rune") counts.runes++;
+    else if (item.type === "currency") counts.currency++;
+    else if (item.type === "base") counts.bases++;
+  }
+  return counts;
+}
+
+const fetchCatalogFromDbUncached = async (): Promise<CatalogRepositoryResult> => {
+  if (isDatabaseConfigured && db) {
+    try {
+      const rows = await db.select().from(gameEntitiesDb);
+      // Só substitui o catálogo completo em disco se o banco já tiver sido sincronizado (>= 100 itens)
+      if (rows.length >= 100) {
+        const items = rows.map(mapDbRowToEntity);
+        return {
+          items,
+          source: "postgres",
+          counts: computeCounts(items),
+          syncedAt: new Date().toISOString(),
+        };
+      }
+    } catch (err) {
+      console.error(
+        "[catalog-repository] fallback para catálogo local:",
+        err
+      );
+    }
+  }
+
+  const merged = loadMergedPoe2Catalog();
+  return {
+    items: merged.items,
+    source: "merged-json",
+    counts: merged.counts,
+    syncedAt: merged.syncedAt,
+  };
+};
+
+const getCatalogCached = unstable_cache(
+  fetchCatalogFromDbUncached,
+  ["poe2-catalog-entities-v1"],
+  { revalidate: 300, tags: ["catalog"] }
+);
+
+export const getCatalogEntities = cache(
+  async (): Promise<CatalogRepositoryResult> => {
+    return getCatalogCached();
+  }
+);
+
+export async function searchCatalogEntities(
+  query: string,
+  limit = 6
+): Promise<GameEntityItem[]> {
+  const q = query.trim();
+
+  if (isDatabaseConfigured && db && q.length >= 2) {
+    try {
+      const pattern = `%${q}%`;
+      const rows = await db
+        .select()
+        .from(gameEntitiesDb)
+        .where(
+          or(
+            ilike(gameEntitiesDb.namePt, pattern),
+            ilike(gameEntitiesDb.nameEn, pattern),
+            ilike(gameEntitiesDb.baseTypeEn, pattern)
+          )
+        )
+        .limit(limit);
+
+      if (rows.length > 0) {
+        return rows.map(mapDbRowToEntity);
+      }
+    } catch (err) {
+      console.error("[catalog-repository] erro na busca SQL:", err);
+    }
+  }
+
+  const { items } = await getCatalogEntities();
+  if (!q) return items.slice(0, limit);
+  const lower = q.toLowerCase();
+  return items
+    .filter((e) =>
+      `${e.namePt} ${e.nameEn} ${e.baseTypeEn ?? ""}`
+        .toLowerCase()
+        .includes(lower)
+    )
+    .slice(0, limit);
+}

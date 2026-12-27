@@ -7,7 +7,7 @@ import {
   POE_CLASSES,
   type GameEntityItem,
 } from "@/data/poe2-catalog";
-import { loadMergedPoe2Catalog } from "@/lib/pob-catalog-loader";
+import { searchCatalogEntities } from "@/lib/catalog-repository";
 import { db, isDatabaseConfigured } from "@/db";
 import {
   ascendancies as ascendanciesTable,
@@ -416,15 +416,15 @@ export async function searchGlobalEntities(query: string): Promise<{
   builds: BuildGuideRecord[];
   entities: GameEntityItem[];
 }> {
-  const [allBuilds, catalog] = await Promise.all([
+  const [allBuilds, entities] = await Promise.all([
     getAllBuilds(),
-    Promise.resolve(loadMergedPoe2Catalog().items),
+    searchCatalogEntities(query, 6),
   ]);
   const q = query.trim().toLowerCase();
   if (!q) {
     return {
       builds: allBuilds.slice(0, 4),
-      entities: catalog.slice(0, 4),
+      entities: entities.slice(0, 4),
     };
   }
   const matchedBuilds = allBuilds
@@ -435,11 +435,5 @@ export async function searchGlobalEntities(query: string): Promise<{
     )
     .slice(0, 5);
 
-  const matchedEntities = catalog
-    .filter((e) =>
-      `${e.namePt} ${e.nameEn} ${e.baseTypeEn ?? ""}`.toLowerCase().includes(q)
-    )
-    .slice(0, 6);
-
-  return { builds: matchedBuilds, entities: matchedEntities };
+  return { builds: matchedBuilds, entities };
 }

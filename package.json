@@ -13,6 +13,7 @@
     "db:seed": "tsx --env-file=.env.local src/db/seed.ts",
     "sync:official": "tsx scripts/sync-poe2-official.ts",
     "sync:poe2db-gems": "tsx --env-file=.env.local scripts/sync-poe2db-gems.ts --db",
+    "sync:catalog-db": "tsx --env-file=.env.local scripts/sync-catalog-to-db.ts",
     "sync:tree": "node scripts/sync-poe2-tree.ts",
     "sync:pob": "node scripts/sync-poe2-pob.ts",
     "sync:all": "node scripts/sync-poe2-tree.ts && node scripts/sync-poe2-pob.ts"
