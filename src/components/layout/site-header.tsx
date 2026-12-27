@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { Flame, LogIn, User } from "lucide-react";
+import { Flame, LogIn, Shield, User } from "lucide-react";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { isUserAdmin } from "@/lib/admin-auth";
 import { CommandSearch } from "./command-search";
 import { HeaderNav } from "./header-nav";
 import {
@@ -29,6 +30,7 @@ export async function SiteHeader() {
   const isLoggedIn = Boolean(session?.user?.id);
 
   let headerUser: HeaderProfileUser | null = null;
+  let showAdminLink = false;
   if (session?.user?.id) {
     headerUser = {
       id: session.user.id,
@@ -38,6 +40,10 @@ export async function SiteHeader() {
       image: session.user.image ?? null,
       hasPassword: true,
     };
+    showAdminLink = isUserAdmin({
+      role: session.user.role,
+      email: session.user.email,
+    });
 
     if (db) {
       try {
@@ -48,6 +54,7 @@ export async function SiteHeader() {
             username: users.username,
             email: users.email,
             image: users.image,
+            role: users.role,
             passwordHash: users.passwordHash,
           })
           .from(users)
@@ -63,6 +70,10 @@ export async function SiteHeader() {
             image: dbUser.image ?? null,
             hasPassword: Boolean(dbUser.passwordHash),
           };
+          showAdminLink = isUserAdmin({
+            role: dbUser.role,
+            email: dbUser.email,
+          });
         }
       } catch {
         // Mantém fallback da sessão caso a consulta falhe
@@ -99,6 +110,18 @@ export async function SiteHeader() {
 
           {isLoggedIn && headerUser ? (
             <div className="flex shrink-0 items-center gap-2">
+              {showAdminLink && (
+                <Link
+                  href="/admin"
+                  prefetch={false}
+                  aria-label="Painel Administrativo"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#f2bf43]/40 bg-[#f2bf43]/10 px-2.5 py-2 text-xs font-bold text-[#f2bf43] transition hover:bg-[#f2bf43] hover:text-[#12121f] sm:px-3"
+                  title="Abrir Painel Administrativo"
+                >
+                  <Shield className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Admin</span>
+                </Link>
+              )}
               <Link
                 href="/perfil"
                 prefetch={false}
