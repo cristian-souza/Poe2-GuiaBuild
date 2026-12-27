@@ -5,6 +5,7 @@ import {
   Calendar,
   FileCode2,
   FolderKanban,
+  MailCheck,
   ShieldCheck,
   ThumbsUp,
   Upload,
@@ -51,6 +52,7 @@ export default async function ProfilePage() {
     image: session.user.image ?? null,
     role: session.user.role ?? "user",
     isVerifiedCreator: Boolean(session.user.isVerifiedCreator),
+    emailVerified: Boolean(session.user.isEmailVerified),
     hasPassword: true,
     createdAt: new Date().toISOString(),
   };
@@ -64,6 +66,7 @@ export default async function ProfilePage() {
             name: users.name,
             username: users.username,
             email: users.email,
+            emailVerified: users.emailVerified,
             image: users.image,
             role: users.role,
             isVerifiedCreator: users.isVerifiedCreator,
@@ -98,6 +101,7 @@ export default async function ProfilePage() {
         image: dbUser.image ?? null,
         role: dbUser.role,
         isVerifiedCreator: dbUser.isVerifiedCreator,
+        emailVerified: Boolean(dbUser.emailVerified),
         hasPassword: Boolean(dbUser.passwordHash),
         createdAt: dbUser.createdAt.toISOString(),
       };
@@ -161,6 +165,12 @@ export default async function ProfilePage() {
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#a9a9b8]">
               <span>{profileUser.email || "Conta conectada"}</span>
+              {profileUser.emailVerified && (
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#22c55e]/30 bg-[#22c55e]/10 px-2 py-0.5 text-[11px] font-semibold text-[#86efac]">
+                  <MailCheck className="h-3 w-3" />
+                  E-mail verificado
+                </span>
+              )}
               <span className="inline-flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5 text-[#f2bf43]" />
                 Membro desde {memberSince}

@@ -18,6 +18,7 @@ interface SignInPageProps {
     callbackUrl?: string;
     modo?: string;
     error?: string;
+    verificado?: string;
   }>;
 }
 
@@ -47,6 +48,10 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
 
   const initialMode = sp.modo === "cadastro" ? "register" : "login";
   const initialError = mapAuthError(sp.error);
+  const initialSuccess =
+    sp.verificado === "1"
+      ? "E-mail confirmado com sucesso! Agora você já pode entrar na sua conta."
+      : undefined;
 
   const hasDiscord = Boolean(
     process.env.AUTH_DISCORD_ID && process.env.AUTH_DISCORD_SECRET
@@ -77,6 +82,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
           redirectTarget={redirectTarget}
           initialMode={initialMode}
           initialError={initialError}
+          initialSuccess={initialSuccess}
           dbConfigured={isDatabaseConfigured}
         />
 

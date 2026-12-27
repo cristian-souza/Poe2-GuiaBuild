@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import {
@@ -11,6 +11,8 @@ import {
   Loader2,
   Lock,
   Mail,
+  MailCheck,
+  RefreshCw,
   User,
 } from "lucide-react";
 
@@ -18,6 +20,7 @@ interface AuthFormClientProps {
   redirectTarget: string;
   initialMode?: "login" | "register";
   initialError?: string;
+  initialSuccess?: string;
   dbConfigured: boolean;
 }
 
@@ -25,6 +28,7 @@ export function AuthFormClient({
   redirectTarget,
   initialMode = "login",
   initialError,
+  initialSuccess,
   dbConfigured,
 }: AuthFormClientProps) {
   const router = useRouter();
@@ -38,18 +42,75 @@ export function AuthFormClient({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(initialSuccess ?? null);
+
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<
+    string | null
+  >(null);
+  const [pendingWarning, setPendingWarning] = useState<string | null>(null);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
+
+  const [resending, setResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   const switchMode = (nextMode: "login" | "register") => {
     setMode(nextMode);
     setError(null);
     setSuccess(null);
+    setNeedsEmailVerification(false);
+    setResendStatus(null);
+  };
+
+  const handleResendVerification = async (targetEmail: string) => {
+    const clean = targetEmail.trim().toLowerCase();
+    if (!clean) return;
+
+    setResending(true);
+    setResendStatus(null);
+    setPendingWarning(null);
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        setPendingWarning(
+          data.error ?? "Não foi possível reenviar o e-mail agora."
+        );
+        return;
+      }
+      setResendStatus(
+        data.message ??
+          "Novo link de confirmação enviado! Verifique sua caixa de entrada e spam."
+      );
+      setResendCooldown(60);
+    } catch {
+      setPendingWarning("Erro de conexão ao reenviar o e-mail.");
+    } finally {
+      setResending(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
+    setNeedsEmailVerification(false);
+    setResendStatus(null);
 
     if (!dbConfigured) {
       setError("Banco de dados não configurado no servidor.");
@@ -85,31 +146,23 @@ export function AuthFormClient({
           }),
         });
 
-        const data = (await res.json()) as { error?: string };
+        const data = (await res.json()) as {
+          error?: string;
+          warning?: string;
+          emailSent?: boolean;
+        };
         if (!res.ok) {
           setError(data.error ?? "Não foi possível criar sua conta.");
           return;
         }
 
-        setSuccess("Conta criada! Entrando no seu perfil...");
-
-        const signInRes = await signIn("credentials", {
-          email: cleanEmail,
-          password,
-          redirect: false,
-        });
-
-        if (signInRes?.error) {
-          setSuccess(null);
-          setError(
-            "Conta criada, mas não foi possível iniciar a sessão automaticamente. Faça login abaixo."
-          );
-          setMode("login");
-          return;
+        setPendingVerificationEmail(cleanEmail);
+        setPendingWarning(data.warning ?? null);
+        setPassword("");
+        setConfirmPassword("");
+        if (data.emailSent) {
+          setResendCooldown(60);
         }
-
-        router.push(redirectTarget);
-        router.refresh();
       } catch {
         setError("Erro de conexão ao criar conta. Tente novamente.");
       } finally {
@@ -133,7 +186,14 @@ export function AuthFormClient({
       });
 
       if (signInRes?.error) {
-        setError("E-mail ou senha incorretos. Verifique seus dados.");
+        if (signInRes.code === "email_not_verified") {
+          setNeedsEmailVerification(true);
+          setError(
+            "Seu e-mail ainda não foi confirmado. Abra o link que enviamos para ativar sua conta."
+          );
+        } else {
+          setError("E-mail ou senha incorretos. Verifique seus dados.");
+        }
         return;
       }
 
@@ -145,6 +205,89 @@ export function AuthFormClient({
       setLoading(false);
     }
   };
+
+  if (pendingVerificationEmail) {
+    return (
+      <div className="space-y-4 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#f2bf43]/40 bg-[#f2bf43]/15 text-[#f2bf43]">
+          <MailCheck className="h-7 w-7" />
+        </div>
+        <div>
+          <h2 className="font-display text-lg font-extrabold text-white">
+            Verifique seu e-mail
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#a9a9b8]">
+            Enviamos um link de confirmação para{" "}
+            <strong className="text-white">{pendingVerificationEmail}</strong>.
+            Clique no link recebido para ativar sua conta (válido por 24 horas).
+          </p>
+          <p className="mt-1 text-[11px] text-[#94a3b8]">
+            Não encontrou? Confira também as pastas de Spam ou Promoções.
+          </p>
+        </div>
+
+        {pendingWarning && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-[#f59e0b]/40 bg-[#2a2215] p-3 text-left text-xs text-[#fde68a]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#fbbf24]" />
+            <span>{pendingWarning}</span>
+          </div>
+        )}
+
+        {resendStatus && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-[#22c55e]/40 bg-[#14261c] p-3 text-left text-xs text-[#bbf7d0]"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4ade80]" />
+            <span>{resendStatus}</span>
+          </div>
+        )}
+
+        <div className="space-y-2.5 pt-1">
+          <button
+            type="button"
+            disabled={resending || resendCooldown > 0}
+            onClick={() => handleResendVerification(pendingVerificationEmail)}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#f2bf43]/40 bg-[#f2bf43]/10 px-4 py-2.5 text-xs font-bold text-[#f2bf43] transition hover:bg-[#f2bf43]/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {resending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Reenviando...
+              </>
+            ) : resendCooldown > 0 ? (
+              <>
+                <RefreshCw className="h-3.5 w-3.5" />
+                Reenviar e-mail em {resendCooldown}s
+              </>
+            ) : (
+              <>
+                <RefreshCw className="h-3.5 w-3.5" />
+                Reenviar e-mail de verificação
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEmail(pendingVerificationEmail);
+              setPendingVerificationEmail(null);
+              setPendingWarning(null);
+              setResendStatus(null);
+              switchMode("login");
+            }}
+            className="w-full rounded-xl border border-white/10 bg-[#171726] px-4 py-2.5 text-xs font-semibold text-[#ceced6] transition hover:text-white"
+          >
+            Já confirmei — ir para o Login
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -314,10 +457,54 @@ export function AuthFormClient({
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-[#ef4444]/40 bg-[#2a151c] p-3 text-xs text-[#fecaca]"
+            className="space-y-2 rounded-xl border border-[#ef4444]/40 bg-[#2a151c] p-3 text-xs text-[#fecaca]"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#f87171]" />
-            <span>{error}</span>
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#f87171]" />
+              <span>{error}</span>
+            </div>
+            {needsEmailVerification && email.trim() && (
+              <button
+                type="button"
+                disabled={resending || resendCooldown > 0}
+                onClick={() => handleResendVerification(email)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#f2bf43]/40 bg-[#f2bf43]/15 px-3 py-1.5 text-[11px] font-bold text-[#f2bf43] transition hover:bg-[#f2bf43]/25 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {resending ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Reenviando...
+                  </>
+                ) : resendCooldown > 0 ? (
+                  `Aguarde ${resendCooldown}s para reenviar`
+                ) : (
+                  <>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Reenviar e-mail de verificação
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        )}
+
+        {resendStatus && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-[#22c55e]/40 bg-[#14261c] p-3 text-xs text-[#bbf7d0]"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4ade80]" />
+            <span>{resendStatus}</span>
+          </div>
+        )}
+
+        {pendingWarning && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-[#f59e0b]/40 bg-[#2a2215] p-3 text-xs text-[#fde68a]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#fbbf24]" />
+            <span>{pendingWarning}</span>
           </div>
         )}
 

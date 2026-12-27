@@ -14,6 +14,7 @@ export interface ProfileUserData {
   email: string;
   role: string;
   isVerifiedCreator: boolean;
+  emailVerified: boolean;
   hasPassword: boolean;
   createdAt: string;
 }
