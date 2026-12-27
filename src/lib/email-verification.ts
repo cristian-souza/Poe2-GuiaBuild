@@ -1,0 +1,125 @@
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, gt } from "drizzle-orm";
+import { db } from "@/db";
+import { users, verificationTokens } from "@/db/schema";
+import { normalizeEmail } from "./email-validation";
+
+export const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+export const EMAIL_VERIFICATION_PREFIX = "verify-email:";
+
+export function hashVerificationToken(rawToken: string): string {
+  return createHash("sha256").update(rawToken).digest("hex");
+}
+
+export function generateVerificationToken(): {
+  rawToken: string;
+  tokenHash: string;
+} {
+  const rawToken = randomBytes(32).toString("hex");
+  return {
+    rawToken,
+    tokenHash: hashVerificationToken(rawToken),
+  };
+}
+
+export function getAppBaseUrl(): string {
+  const raw =
+    process.env.AUTH_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "http://localhost:3000";
+  return raw.replace(/\/+$/, "");
+}
+
+export function buildVerificationUrl(
+  email: string,
+  rawToken: string,
+  baseUrl?: string
+): string {
+  const normalized = normalizeEmail(email);
+  const origin = (baseUrl ?? getAppBaseUrl()).replace(/\/+$/, "");
+  const params = new URLSearchParams({
+    token: rawToken,
+    email: normalized,
+  });
+  return `${origin}/verificar-email?${params.toString()}`;
+}
+
+function buildIdentifier(email: string): string {
+  return `${EMAIL_VERIFICATION_PREFIX}${normalizeEmail(email)}`;
+}
+
+/**
+ * Invalida tokens antigos de verificação do e-mail e cria um novo token de uso único (24h).
+ * Apenas o hash SHA-256 é salvo no banco; o token bruto retorna para compor o link do e-mail.
+ */
+export async function createVerificationTokenForEmail(
+  email: string
+): Promise<{ rawToken: string; expires: Date }> {
+  if (!db) {
+    throw new Error("Banco de dados indisponível para gerar token de verificação.");
+  }
+
+  const identifier = buildIdentifier(email);
+  const { rawToken, tokenHash } = generateVerificationToken();
+  const expires = new Date(Date.now() + VERIFICATION_TOKEN_TTL_MS);
+
+  await db
+    .delete(verificationTokens)
+    .where(eq(verificationTokens.identifier, identifier));
+
+  await db.insert(verificationTokens).values({
+    identifier,
+    token: tokenHash,
+    expires,
+  });
+
+  return { rawToken, expires };
+}
+
+export type ConsumeVerificationResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid_or_expired" | "db_unavailable" };
+
+/**
+ * Valida o par (email, rawToken), marca o usuário como verificado e remove o token (uso único).
+ */
+export async function consumeVerificationToken(
+  email: string,
+  rawToken: string
+): Promise<ConsumeVerificationResult> {
+  if (!db) {
+    return { ok: false, reason: "db_unavailable" };
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  const cleanToken = rawToken.trim();
+  if (!normalizedEmail || !/^[a-f0-9]{64}$/i.test(cleanToken)) {
+    return { ok: false, reason: "invalid_or_expired" };
+  }
+
+  const identifier = buildIdentifier(normalizedEmail);
+  const tokenHash = hashVerificationToken(cleanToken);
+  const now = new Date();
+
+  const deletedRows = await db
+    .delete(verificationTokens)
+    .where(
+      and(
+        eq(verificationTokens.identifier, identifier),
+        eq(verificationTokens.token, tokenHash),
+        gt(verificationTokens.expires, now)
+      )
+    )
+    .returning({ identifier: verificationTokens.identifier });
+
+  if (deletedRows.length === 0) {
+    return { ok: false, reason: "invalid_or_expired" };
+  }
+
+  await db
+    .update(users)
+    .set({ emailVerified: now })
+    .where(eq(users.email, normalizedEmail));
+
+  return { ok: true };
+}
