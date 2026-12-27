@@ -5,11 +5,20 @@ import {
   consumeVerificationToken,
   generateVerificationToken,
   hashVerificationToken,
+  isEmailVerificationEnabled,
   shouldMarkOAuthEmailVerified,
 } from "../email-verification";
 import { sendVerificationEmail } from "../email-service";
 
 describe("email-verification tokens & URL", () => {
+  it("ativa exigência de verificação por e-mail apenas quando REQUIRE_EMAIL_VERIFICATION=true", () => {
+    assert.equal(isEmailVerificationEnabled("true"), true);
+    assert.equal(isEmailVerificationEnabled(" TRUE "), true);
+    assert.equal(isEmailVerificationEnabled("false"), false);
+    assert.equal(isEmailVerificationEnabled(""), false);
+    assert.equal(isEmailVerificationEnabled(undefined), false);
+  });
+
   it("gera token aleatório hex de 64 caracteres e hash SHA-256 diferente do token puro", () => {
     const first = generateVerificationToken();
     const second = generateVerificationToken();

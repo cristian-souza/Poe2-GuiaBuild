@@ -7,6 +7,16 @@ import { normalizeEmail } from "./email-validation";
 export const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const EMAIL_VERIFICATION_PREFIX = "verify-email:";
 
+/**
+ * Controla se o cadastro exige confirmação por e-mail via Resend.
+ * Defina REQUIRE_EMAIL_VERIFICATION="true" no .env assim que validar seu domínio no Resend.
+ */
+export function isEmailVerificationEnabled(
+  envValue: string | undefined = process.env.REQUIRE_EMAIL_VERIFICATION
+): boolean {
+  return envValue?.trim().toLowerCase() === "true";
+}
+
 export function hashVerificationToken(rawToken: string): string {
   return createHash("sha256").update(rawToken).digest("hex");
 }

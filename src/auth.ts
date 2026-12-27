@@ -7,7 +7,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, sessions, users, verificationTokens } from "@/db/schema";
 import { verifyPassword } from "@/lib/password";
-import { shouldMarkOAuthEmailVerified } from "@/lib/email-verification";
+import {
+  isEmailVerificationEnabled,
+  shouldMarkOAuthEmailVerified,
+} from "@/lib/email-verification";
 
 export class EmailNotVerifiedError extends CredentialsSignin {
   code = "email_not_verified";
@@ -44,7 +47,7 @@ const providers = [
       const valid = await verifyPassword(password, user.passwordHash);
       if (!valid) return null;
 
-      if (!user.emailVerified) {
+      if (isEmailVerificationEnabled() && !user.emailVerified) {
         throw new EmailNotVerifiedError();
       }
 

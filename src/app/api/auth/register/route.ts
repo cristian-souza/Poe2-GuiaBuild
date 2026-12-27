@@ -9,6 +9,7 @@ import { validateEmailForSignup } from "@/lib/email-validation";
 import {
   buildVerificationUrl,
   createVerificationTokenForEmail,
+  isEmailVerificationEnabled,
 } from "@/lib/email-verification";
 import { sendVerificationEmail } from "@/lib/email-service";
 
@@ -49,19 +50,20 @@ function buildCreatedResponse(
     email: string | null;
     username: string | null;
   },
+  requiresVerification: boolean,
   emailSent: boolean
 ) {
   return NextResponse.json(
     {
       user: created,
-      requiresVerification: true,
+      requiresVerification,
       emailSent,
-      ...(emailSent
-        ? {}
-        : {
+      ...(requiresVerification && !emailSent
+        ? {
             warning:
               "Conta criada, mas não foi possível enviar o e-mail de confirmação agora. Clique em 'Reenviar e-mail' para tentar novamente.",
-          }),
+          }
+        : {}),
     },
     { status: 201 }
   );
@@ -144,6 +146,8 @@ export async function POST(request: Request) {
   }
 
   const passwordHash = await hashPassword(password);
+  const requireVerification = isEmailVerificationEnabled();
+  const initialEmailVerified = requireVerification ? null : new Date();
 
   try {
     const [created] = await db
@@ -151,7 +155,7 @@ export async function POST(request: Request) {
       .values({
         name,
         email,
-        emailVerified: null,
+        emailVerified: initialEmailVerified,
         username: candidateUsername,
         passwordHash,
         role: "user",
@@ -163,8 +167,12 @@ export async function POST(request: Request) {
         username: users.username,
       });
 
+    if (!requireVerification) {
+      return buildCreatedResponse(created, false, false);
+    }
+
     const emailResult = await dispatchVerificationEmail(email, name);
-    return buildCreatedResponse(created, emailResult.ok);
+    return buildCreatedResponse(created, true, emailResult.ok);
   } catch (err) {
     const pgCode =
       (err as { code?: string; cause?: { code?: string } })?.code ??
@@ -190,7 +198,7 @@ export async function POST(request: Request) {
           .values({
             name,
             email,
-            emailVerified: null,
+            emailVerified: initialEmailVerified,
             username: retryUsername,
             passwordHash,
             role: "user",
@@ -201,8 +209,11 @@ export async function POST(request: Request) {
             email: users.email,
             username: users.username,
           });
+        if (!requireVerification) {
+          return buildCreatedResponse(retried, false, false);
+        }
         const emailResult = await dispatchVerificationEmail(email, name);
-        return buildCreatedResponse(retried, emailResult.ok);
+        return buildCreatedResponse(retried, true, emailResult.ok);
       } catch {
         return NextResponse.json(
           { error: "Não foi possível criar sua conta. Tente novamente." },

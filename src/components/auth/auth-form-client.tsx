@@ -146,23 +146,46 @@ export function AuthFormClient({
           }),
         });
 
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => ({}))) as {
           error?: string;
           warning?: string;
           emailSent?: boolean;
+          requiresVerification?: boolean;
         };
         if (!res.ok) {
           setError(data.error ?? "Não foi possível criar sua conta.");
           return;
         }
 
-        setPendingVerificationEmail(cleanEmail);
-        setPendingWarning(data.warning ?? null);
-        setPassword("");
-        setConfirmPassword("");
-        if (data.emailSent) {
-          setResendCooldown(60);
+        if (data.requiresVerification) {
+          setPendingVerificationEmail(cleanEmail);
+          setPendingWarning(data.warning ?? null);
+          setPassword("");
+          setConfirmPassword("");
+          if (data.emailSent) {
+            setResendCooldown(60);
+          }
+          return;
         }
+
+        setSuccess("Conta criada! Entrando no seu perfil...");
+        const signInRes = await signIn("credentials", {
+          email: cleanEmail,
+          password,
+          redirect: false,
+        });
+
+        if (signInRes?.error) {
+          setSuccess(null);
+          setError(
+            "Conta criada, mas não foi possível iniciar a sessão automaticamente. Faça login abaixo."
+          );
+          setMode("login");
+          return;
+        }
+
+        router.push(redirectTarget);
+        router.refresh();
       } catch {
         setError("Erro de conexão ao criar conta. Tente novamente.");
       } finally {
