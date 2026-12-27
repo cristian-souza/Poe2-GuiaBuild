@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   isAdminEmail,
+  isPlainJsonObject,
   isUserAdmin,
   parseAdminEmails,
   validateSelfAdminMutation,
@@ -18,7 +19,7 @@ describe("admin-auth", () => {
     assert.equal(parsed.size, 3);
   });
 
-  it("identifica administradores por role=admin ou por e-mail em ADMIN_EMAILS", () => {
+  it("identifica administradores por role=admin ou por e-mail VERIFICADO em ADMIN_EMAILS", () => {
     const envList = "cristiansouza_dev@outlook.com,cristiasouza_dev@outlook.com";
 
     assert.equal(isAdminEmail("CRISTIANSOUZA_DEV@OUTLOOK.COM", envList), true);
@@ -26,11 +27,38 @@ describe("admin-auth", () => {
 
     assert.equal(isUserAdmin({ role: "admin", email: "any@example.com" }, ""), true);
     assert.equal(
-      isUserAdmin({ role: "user", email: "cristiansouza_dev@outlook.com" }, envList),
+      isUserAdmin(
+        { role: "user", email: "cristiansouza_dev@outlook.com", emailVerified: true },
+        envList
+      ),
       true
     );
-    assert.equal(isUserAdmin({ role: "creator", email: "c@example.com" }, envList), false);
-    assert.equal(isUserAdmin({ role: "user", email: "u@example.com" }, envList), false);
+    // Segurança: e-mail em ADMIN_EMAILS sem emailVerified NÃO recebe promoção
+    assert.equal(
+      isUserAdmin(
+        { role: "user", email: "cristiansouza_dev@outlook.com", emailVerified: false },
+        envList
+      ),
+      false
+    );
+    assert.equal(
+      isUserAdmin(
+        { role: "user", email: "cristiansouza_dev@outlook.com", emailVerified: null },
+        envList
+      ),
+      false
+    );
+    assert.equal(isUserAdmin({ role: "creator", email: "c@example.com", emailVerified: true }, envList), false);
+    assert.equal(isUserAdmin({ role: "user", email: "u@example.com", emailVerified: true }, envList), false);
+  });
+
+  it("rejeita JSON null, arrays e primitivos em isPlainJsonObject", () => {
+    assert.equal(isPlainJsonObject(null), false);
+    assert.equal(isPlainJsonObject(undefined), false);
+    assert.equal(isPlainJsonObject([]), false);
+    assert.equal(isPlainJsonObject("texto"), false);
+    assert.equal(isPlainJsonObject(123), false);
+    assert.equal(isPlainJsonObject({ role: "admin" }), true);
   });
 
   it("bloqueia autoexclusão e autorebaixamento do próprio administrador", () => {

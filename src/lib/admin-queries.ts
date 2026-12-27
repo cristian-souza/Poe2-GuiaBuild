@@ -1,4 +1,4 @@
-import { count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   builds,
@@ -158,7 +158,7 @@ export async function getAdminOverviewData(): Promise<AdminOverviewPayload> {
         value: sql<number>`count(*)::int`,
       })
       .from(builds)
-      .where(isNotNull(builds.authorId))
+      .where(and(isNotNull(builds.authorId), eq(builds.status, "published")))
       .groupBy(builds.authorId),
     db
       .select({

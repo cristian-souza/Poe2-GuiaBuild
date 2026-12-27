@@ -43,6 +43,7 @@ export async function SiteHeader() {
     showAdminLink = isUserAdmin({
       role: session.user.role,
       email: session.user.email,
+      emailVerified: session.user.isEmailVerified,
     });
 
     if (db) {
@@ -53,6 +54,7 @@ export async function SiteHeader() {
             name: users.name,
             username: users.username,
             email: users.email,
+            emailVerified: users.emailVerified,
             image: users.image,
             role: users.role,
             passwordHash: users.passwordHash,
@@ -73,6 +75,7 @@ export async function SiteHeader() {
           showAdminLink = isUserAdmin({
             role: dbUser.role,
             email: dbUser.email,
+            emailVerified: dbUser.emailVerified,
           });
         }
       } catch {

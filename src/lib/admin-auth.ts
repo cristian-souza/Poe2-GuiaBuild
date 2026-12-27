@@ -5,6 +5,12 @@ import { users } from "@/db/schema";
 export const ADMIN_ROLES = ["user", "creator", "admin"] as const;
 export type UserRole = (typeof ADMIN_ROLES)[number];
 
+export function isPlainJsonObject(
+  value: unknown
+): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function parseAdminEmails(
   raw: string | undefined = process.env.ADMIN_EMAILS
 ): Set<string> {
@@ -29,10 +35,15 @@ export function isAdminEmail(
 }
 
 export function isUserAdmin(
-  user: { role?: string | null; email?: string | null },
+  user: {
+    role?: string | null;
+    email?: string | null;
+    emailVerified?: Date | boolean | null;
+  },
   rawEnv: string | undefined = process.env.ADMIN_EMAILS
 ): boolean {
   if (user.role === "admin") return true;
+  if (!user.emailVerified) return false;
   return isAdminEmail(user.email, rawEnv);
 }
 
@@ -80,7 +91,7 @@ export type AdminSessionResult =
 
 /**
  * Valida a sessão atual e confirma o papel de administrador diretamente no banco.
- * Se o e-mail estiver em ADMIN_EMAILS e ainda não tiver role="admin", promove automaticamente.
+ * Se o e-mail estiver verificado e listado em ADMIN_EMAILS, promove role="admin" automaticamente.
  */
 export async function requireAdminSession(): Promise<AdminSessionResult> {
   const { auth } = await import("@/auth");
@@ -107,6 +118,7 @@ export async function requireAdminSession(): Promise<AdminSessionResult> {
       id: users.id,
       name: users.name,
       email: users.email,
+      emailVerified: users.emailVerified,
       role: users.role,
     })
     .from(users)
@@ -121,7 +133,13 @@ export async function requireAdminSession(): Promise<AdminSessionResult> {
     };
   }
 
-  if (!isUserAdmin({ role: dbUser.role, email: dbUser.email })) {
+  if (
+    !isUserAdmin({
+      role: dbUser.role,
+      email: dbUser.email,
+      emailVerified: dbUser.emailVerified,
+    })
+  ) {
     return {
       ok: false,
       status: 403,
@@ -129,7 +147,11 @@ export async function requireAdminSession(): Promise<AdminSessionResult> {
     };
   }
 
-  if (dbUser.role !== "admin" && isAdminEmail(dbUser.email)) {
+  if (
+    dbUser.role !== "admin" &&
+    Boolean(dbUser.emailVerified) &&
+    isAdminEmail(dbUser.email)
+  ) {
     await db
       .update(users)
       .set({ role: "admin" })

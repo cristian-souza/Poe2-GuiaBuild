@@ -20,36 +20,47 @@ export async function DELETE(request: Request, context: RouteContext) {
   });
   if (limited) return limited;
 
-  const gate = await requireAdminSession();
-  if (!gate.ok) {
-    return NextResponse.json({ error: gate.error }, { status: gate.status });
-  }
-  if (!db) {
+  try {
+    const gate = await requireAdminSession();
+    if (!gate.ok) {
+      return NextResponse.json({ error: gate.error }, { status: gate.status });
+    }
+    if (!db) {
+      return NextResponse.json(
+        { error: "Banco de dados indisponível." },
+        { status: 503 }
+      );
+    }
+
+    const { id } = await context.params;
+    if (!UUID_REGEX.test(id)) {
+      return NextResponse.json(
+        { error: "ID de comentário inválido." },
+        { status: 400 }
+      );
+    }
+
+    const [deleted] = await db
+      .delete(comments)
+      .where(eq(comments.id, id))
+      .returning({ id: comments.id });
+
+    if (!deleted) {
+      return NextResponse.json(
+        { error: "Comentário não encontrado." },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json(
-      { error: "Banco de dados indisponível." },
-      { status: 503 }
+      { deleted: true, id: deleted.id },
+      { status: 200 }
+    );
+  } catch (err) {
+    console.error("[admin:comments:delete] erro ao excluir comentário:", err);
+    return NextResponse.json(
+      { error: "Erro interno ao excluir comentário." },
+      { status: 500 }
     );
   }
-
-  const { id } = await context.params;
-  if (!UUID_REGEX.test(id)) {
-    return NextResponse.json(
-      { error: "ID de comentário inválido." },
-      { status: 400 }
-    );
-  }
-
-  const [deleted] = await db
-    .delete(comments)
-    .where(eq(comments.id, id))
-    .returning({ id: comments.id });
-
-  if (!deleted) {
-    return NextResponse.json(
-      { error: "Comentário não encontrado." },
-      { status: 404 }
-    );
-  }
-
-  return NextResponse.json({ deleted: true, id: deleted.id }, { status: 200 });
 }
