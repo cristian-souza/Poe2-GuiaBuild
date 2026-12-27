@@ -23,6 +23,7 @@ import type {
   GearSlotRecommendation,
   SkillGroupSetup,
 } from "@/data/sample-builds";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -35,6 +36,13 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request, context: RouteContext) {
+  const limited = await enforceRateLimit(request, {
+    namespace: "profile:builds:publish",
+    limit: 15,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json(
@@ -423,6 +431,7 @@ export async function POST(request: Request, context: RouteContext) {
       .update(userSavedBuilds)
       .set({
         rawBuildJson: nextRaw,
+        publishedBuildId: pubRow.id,
         updatedAt: new Date(),
       })
       .where(eq(userSavedBuilds.id, saved.id));

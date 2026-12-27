@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { isValidProfileImageValue } from "@/lib/class-avatars";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const USERNAME_REGEX = /^[a-z0-9][a-z0-9_-]{2,29}$/;
 
@@ -62,6 +63,13 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const limited = await enforceRateLimit(request, {
+    namespace: "profile:patch",
+    limit: 20,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json(

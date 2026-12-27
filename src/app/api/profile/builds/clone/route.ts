@@ -7,8 +7,16 @@ import {
   slugifyBuildFilename,
   type Poe2BuildSkillEntry,
 } from "@/lib/poe2-build-export";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
+  const limited = await enforceRateLimit(request, {
+    namespace: "profile:builds:clone",
+    limit: 20,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json(

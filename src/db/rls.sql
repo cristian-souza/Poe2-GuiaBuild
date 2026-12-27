@@ -69,3 +69,10 @@ CREATE POLICY "public_read_comments" ON public.comments
 
 CREATE INDEX IF NOT EXISTS user_saved_builds_user_updated_idx
   ON public.user_saved_builds (user_id, updated_at DESC);
+
+-- Snapshots públicos (Economia, Ladder e Castelos)
+ALTER TABLE IF EXISTS public.data_snapshots ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "public_read_data_snapshots" ON public.data_snapshots;
+CREATE POLICY "public_read_data_snapshots" ON public.data_snapshots
+  FOR SELECT TO anon, authenticated USING (true);

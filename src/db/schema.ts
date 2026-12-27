@@ -216,6 +216,9 @@ export const userSavedBuilds = pgTable(
       .default({}),
     rimBonuses: jsonb("rim_bonuses").$type<string[]>().notNull().default([]),
     rawBuildJson: jsonb("raw_build_json"),
+    publishedBuildId: uuid("published_build_id").references(() => builds.id, {
+      onDelete: "set null",
+    }),
     source: text("source").notNull().default("planner"), // "planner" | "imported"
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -227,3 +230,15 @@ export const userSavedBuilds = pgTable(
     ),
   ]
 );
+
+// ============================================================
+// Snapshots Dinâmicos (Economia, Ladder/Ranking e Castelos)
+// ============================================================
+
+export const dataSnapshots = pgTable("data_snapshots", {
+  key: text("key").primaryKey(), // "economy" | "ladder" | "castles"
+  league: text("league").notNull().default("Standard"),
+  source: text("source").notNull().default("fallback"),
+  payload: jsonb("payload").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});

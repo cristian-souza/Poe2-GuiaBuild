@@ -1,11 +1,47 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { auth } from "@/auth";
+import { db } from "@/db";
+import { accounts } from "@/db/schema";
 import {
   fetchPoe2CharacterDetail,
   fetchPoe2Characters,
   fetchPoe2Profile,
   isPoeOAuthConfigured,
 } from "@/lib/poe2-api";
+
+const POE_GGG_PROVIDER = "poe2-ggg";
+
+async function resolvePoeAccessToken(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const cookieToken = cookieStore.get("poe_access_token")?.value;
+  if (cookieToken) return cookieToken;
+
+  if (!db) return null;
+  const session = await auth();
+  if (!session?.user?.id) return null;
+
+  const [acc] = await db
+    .select({
+      accessToken: accounts.access_token,
+      expiresAt: accounts.expires_at,
+    })
+    .from(accounts)
+    .where(
+      and(
+        eq(accounts.userId, session.user.id),
+        eq(accounts.provider, POE_GGG_PROVIDER)
+      )
+    )
+    .limit(1);
+
+  if (!acc?.accessToken) return null;
+  if (acc.expiresAt && acc.expiresAt * 1000 < Date.now()) {
+    return null;
+  }
+  return acc.accessToken;
+}
 
 export async function GET(request: Request) {
   if (!isPoeOAuthConfigured()) {
@@ -19,8 +55,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const cookieStore = await cookies();
-  const token = cookieStore.get("poe_access_token")?.value;
+  const token = await resolvePoeAccessToken();
   if (!token) {
     return NextResponse.json(
       {

@@ -7,6 +7,7 @@ import {
   isValidPoe2ClassId,
   slugifyBuildFilename,
 } from "@/lib/poe2-build-export";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 function normalizeBuildKey(value: string): string {
   return value
@@ -42,6 +43,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const limited = await enforceRateLimit(request, {
+    namespace: "profile:builds:post",
+    limit: 30,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json(
