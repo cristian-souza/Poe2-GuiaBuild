@@ -7,6 +7,7 @@ import { users } from "@/db/schema";
 import { BrandLogo } from "./brand-logo";
 import { CommandSearch } from "./command-search";
 import { HeaderNav } from "./header-nav";
+import { MobileNavDrawer } from "./mobile-nav-drawer";
 import {
   ProfileModalButton,
   type HeaderProfileUser,
@@ -114,11 +115,15 @@ export async function SiteHeader() {
               <span className="hidden sm:inline">Entrar</span>
             </Link>
           )}
+
+          <MobileNavDrawer
+            items={NAV_ITEMS}
+            patchCode={patch.code}
+            isLoggedIn={isLoggedIn}
+            user={headerUser}
+          />
         </div>
       </div>
-
-      {/* Sub-navegação compacta abaixo de 1280px (evita sobreposição com a busca) */}
-      <HeaderNav items={NAV_ITEMS} variant="mobile" />
     </header>
   );
 }
