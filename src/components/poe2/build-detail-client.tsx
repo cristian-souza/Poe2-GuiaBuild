@@ -774,7 +774,7 @@ export function BuildDetailClient({
       <div
         role="tablist"
         aria-label="Seções da build"
-        className="sticky top-[102px] xl:top-16 z-30 flex gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-[#171726]/95 p-1.5 shadow-lg backdrop-blur-md"
+        className="sticky top-16 z-30 flex gap-1.5 overflow-x-auto rounded-xl border border-white/10 bg-[#171726]/95 p-1.5 shadow-lg backdrop-blur-md"
       >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;

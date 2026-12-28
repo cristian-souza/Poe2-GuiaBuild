@@ -31,7 +31,7 @@ body {
   background-color: #12121f;
   color: #ffffff;
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
