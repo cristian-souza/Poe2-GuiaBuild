@@ -225,6 +225,13 @@ export default async function DatabasePage({
       q
   );
 
+  const activeAdvancedCount = [
+    slotFilter,
+    rarityFilter,
+    attrFilter,
+    patchStatusFilter,
+  ].filter(Boolean).length;
+
   const new101Count = catalog.items.filter((i) => i.patchStatus === "new").length;
   const changed101Count = catalog.items.filter(
     (i) => i.patchStatus === "changed"
@@ -329,14 +336,14 @@ export default async function DatabasePage({
             </div>
           </form>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {TYPE_FILTERS.map((f) => {
               const active = typeFilter === f.id;
               return (
                 <Link
                   key={f.id || "all"}
                   href={buildHref({ type: f.id, page: 1 })}
-                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                     active
                       ? "border-[#f2bf43] bg-[#f2bf43] text-[#12121f]"
                       : "border-white/10 bg-[#141422] text-[#ceced6] hover:border-white/25"
@@ -349,12 +356,156 @@ export default async function DatabasePage({
           </div>
         </div>
 
-        {/* Linha 2: Grupos de Equipamento (Armas, Armaduras & Mão Secundária, Acessórios & Engastes) */}
-        <div className="grid gap-3 border-t border-white/5 pt-3.5 lg:grid-cols-3">
+        {/* Filtros Avançados recolhíveis no Mobile (< lg) para não poluir a primeira dobra */}
+        <details className="group border-t border-white/5 pt-3 lg:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#141422] px-3.5 py-2.5 text-xs font-semibold text-[#e2e2ea] transition hover:border-[#f2bf43]/40">
+            <span className="flex items-center gap-2">
+              <span className="text-[#f2bf43]">⚙</span>
+              <span>Filtros Avançados (Armas, Armaduras, Raridade...)</span>
+              {activeAdvancedCount > 0 && (
+                <span className="rounded-full bg-[#f2bf43] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#12121f]">
+                  {activeAdvancedCount}
+                </span>
+              )}
+            </span>
+            <span className="text-[11px] text-[#a9a9b8] transition group-open:rotate-180">
+              ▾
+            </span>
+          </summary>
+
+          <div className="mt-3 space-y-3">
+            <div className="grid grid-cols-1 gap-2.5">
+              {CATEGORY_GROUPS.map((group) => (
+                <div
+                  key={`mob-${group.groupLabel}`}
+                  className="min-w-0 space-y-1.5 rounded-xl border border-white/5 bg-[#151524] p-3"
+                >
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#f2bf43]">
+                    {group.groupLabel}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.items.map((cat) => {
+                      const active = slotFilter === cat.id;
+                      return (
+                        <Link
+                          key={`mob-${cat.id}`}
+                          href={buildHref({
+                            slot: active ? "" : cat.id,
+                            page: 1,
+                          })}
+                          className={`rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition ${
+                            active
+                              ? "border-[#f2bf43] bg-[#f2bf43]/20 text-[#f2bf43]"
+                              : "border-white/10 bg-[#1e1e30] text-[#ceced6]"
+                          }`}
+                        >
+                          {cat.label}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2.5 rounded-xl border border-white/5 bg-[#151524] p-3 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#a9a9b8]">
+                  Raridade:
+                </span>
+                {RARITY_FILTERS.map((r) => {
+                  const active = rarityFilter === r.id;
+                  return (
+                    <Link
+                      key={`mob-${r.id || "all-r"}`}
+                      href={buildHref({ rarity: r.id, page: 1 })}
+                      className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        active
+                          ? "border-[#f2bf43] bg-[#f2bf43]/20 text-[#f2bf43]"
+                          : "border-white/10 bg-[#141422] text-[#ceced6]"
+                      }`}
+                    >
+                      {r.label}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#a9a9b8]">
+                  Atributo:
+                </span>
+                {ATTR_FILTERS.map((a) => {
+                  const active = attrFilter === a.id;
+                  return (
+                    <Link
+                      key={`mob-${a.id || "all-a"}`}
+                      href={buildHref({ attr: a.id, page: 1 })}
+                      className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        active
+                          ? "border-[#38bdf8] bg-[#38bdf8]/20 text-[#7dd3fc]"
+                          : "border-white/10 bg-[#141422] text-[#ceced6]"
+                      }`}
+                    >
+                      {a.label}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#a9a9b8]">
+                  Patch 1.0.1:
+                </span>
+                <Link
+                  href={buildHref({
+                    patchStatus: patchStatusFilter === "new" ? "" : "new",
+                    page: 1,
+                  })}
+                  className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    patchStatusFilter === "new"
+                      ? "border-emerald-400 bg-emerald-500/25 text-emerald-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                  }`}
+                >
+                  Novos ({new101Count})
+                </Link>
+                <Link
+                  href={buildHref({
+                    patchStatus:
+                      patchStatusFilter === "changed" ? "" : "changed",
+                    page: 1,
+                  })}
+                  className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    patchStatusFilter === "changed"
+                      ? "border-amber-400 bg-amber-500/25 text-amber-300"
+                      : "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                  }`}
+                >
+                  Modificados ({changed101Count})
+                </Link>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        {hasAnyFilter && (
+          <div className="flex items-center justify-end lg:hidden">
+            <Link
+              href="/database"
+              className="text-xs font-semibold text-[#e03e48] hover:underline"
+            >
+              Limpar todos os filtros
+            </Link>
+          </div>
+        )}
+
+        {/* Linha 2 (Desktop lg+): Grupos de Equipamento (Armas, Armaduras & Mão Secundária, Acessórios & Engastes) */}
+        <div className="hidden grid-cols-1 gap-3 border-t border-white/5 pt-3.5 lg:grid lg:grid-cols-3">
           {CATEGORY_GROUPS.map((group) => (
             <div
               key={group.groupLabel}
-              className="space-y-1.5 rounded-xl border border-white/5 bg-[#151524] p-3"
+              className="min-w-0 space-y-1.5 rounded-xl border border-white/5 bg-[#151524] p-3"
             >
               <span className="block text-[10px] font-bold uppercase tracking-wider text-[#f2bf43]">
                 {group.groupLabel}
@@ -369,7 +520,7 @@ export default async function DatabasePage({
                         slot: active ? "" : cat.id,
                         page: 1,
                       })}
-                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                      className={`rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition sm:px-2 sm:py-1 ${
                         active
                           ? "border-[#f2bf43] bg-[#f2bf43]/20 text-[#f2bf43]"
                           : "border-white/10 bg-[#1e1e30] text-[#ceced6] hover:border-white/25 hover:text-white"
@@ -384,8 +535,8 @@ export default async function DatabasePage({
           ))}
         </div>
 
-        {/* Linha 3: Raridade + Atributo (Gemas) + Limpar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3 text-xs">
+        {/* Linha 3 (Desktop lg+): Raridade + Atributo (Gemas) + Limpar */}
+        <div className="hidden flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3 text-xs lg:flex">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#a9a9b8]">
@@ -397,7 +548,7 @@ export default async function DatabasePage({
                   <Link
                     key={r.id || "all-r"}
                     href={buildHref({ rarity: r.id, page: 1 })}
-                    className={`rounded-md border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                    className={`rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition sm:py-1 ${
                       active
                         ? "border-[#f2bf43] bg-[#f2bf43]/20 text-[#f2bf43]"
                         : "border-white/10 bg-[#141422] text-[#ceced6] hover:border-white/25"
@@ -419,7 +570,7 @@ export default async function DatabasePage({
                   <Link
                     key={a.id || "all-a"}
                     href={buildHref({ attr: a.id, page: 1 })}
-                    className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
+                    className={`rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-2 sm:py-1 ${
                       active
                         ? "border-[#38bdf8] bg-[#38bdf8]/20 text-[#7dd3fc]"
                         : "border-white/10 bg-[#141422] text-[#ceced6] hover:border-white/25"

@@ -33,9 +33,9 @@ export default async function HomePage() {
   const featuredBuilds = builds.slice(0, 5);
 
   return (
-    <div className="space-y-10">
+    <div className="min-w-0 max-w-full space-y-10 overflow-x-clip">
       {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-[#f2bf43]/25 bg-gradient-to-br from-[#232333] via-[#1c1c2e] to-[#12121f] p-6 sm:p-10">
+      <section className="relative overflow-hidden rounded-2xl border border-[#f2bf43]/25 bg-gradient-to-br from-[#232333] via-[#1c1c2e] to-[#12121f] p-5 sm:p-10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#fc7c00]/15 blur-3xl"
@@ -45,14 +45,16 @@ export default async function HomePage() {
           className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#f2bf43]/10 blur-3xl"
         />
 
-        <div className="relative flex items-center justify-between gap-8">
-          <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#f2bf43]/35 bg-[#12121f]/70 px-3 py-1 text-xs font-semibold text-[#f2bf43] shadow-inner shadow-[#fc7c00]/10">
+        <div className="relative flex min-w-0 items-center justify-between gap-8">
+          <div className="min-w-0 max-w-3xl flex-1 space-y-4">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-[#f2bf43]/35 bg-[#12121f]/70 px-3 py-1 text-xs font-semibold text-[#f2bf43] shadow-inner shadow-[#fc7c00]/10">
               <BrandLogoMark className="h-4 w-4 shrink-0" />
-              Patch {patch.code} — {patch.name}
+              <span className="break-words">
+                Patch {patch.code} — {patch.name}
+              </span>
             </div>
 
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
+            <h1 className="break-words font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
               Builds, Árvores de Passivas e Guias de{" "}
               <span className="text-[#f2bf43]">Path of Exile 2</span>
             </h1>
@@ -147,14 +149,14 @@ export default async function HomePage() {
       </section>
 
       {/* Grid de 3 Colunas (Arquitetura inspirada no Mobalytics PoE 2) */}
-      <section className="grid gap-6 lg:grid-cols-3">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Coluna 1: Verified Builds + Featured Builds */}
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Link
             href="/builds"
-            className="group flex items-center justify-between rounded-xl border border-[#f2bf43]/30 bg-gradient-to-r from-[#232333] to-[#2c2536] p-5 transition hover:border-[#f2bf43]"
+            className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#f2bf43]/30 bg-gradient-to-r from-[#232333] to-[#2c2536] p-4 transition hover:border-[#f2bf43] sm:p-5"
           >
-            <div>
+            <div className="min-w-0">
               <p className="flex items-center gap-2 font-display text-base font-bold text-white group-hover:text-[#f2bf43]">
                 <Poe2ShieldCrestIcon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 Builds Verificadas
@@ -166,7 +168,7 @@ export default async function HomePage() {
             <ArrowRight className="h-5 w-5 shrink-0 text-[#f2bf43]" />
           </Link>
 
-          <div className="flex-1 rounded-xl border border-white/10 bg-[#232333] p-4">
+          <div className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#232333] p-4">
             <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wider text-white">
               Builds em Destaque
             </h2>
@@ -175,18 +177,18 @@ export default async function HomePage() {
                 <Link
                   key={b.slug}
                   href={`/builds/${b.slug}`}
-                  className="group flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0"
+                  className="group flex min-w-0 items-start gap-2.5 py-2.5 first:pt-0 last:pb-0"
                 >
                   <span
                     className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${TIER_STYLES[b.tierRank]}`}
                   >
                     {b.tierRank}
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="line-clamp-1 text-sm font-medium text-white group-hover:text-[#f2bf43]">
                       {b.titlePt}
                     </p>
-                    <p className="text-[11px] text-[#a9a9b8]">
+                    <p className="truncate text-[11px] text-[#a9a9b8]">
                       {b.mainSkillPt} ({b.mainSkillEn}) •{" "}
                       {formatDatePtBr(b.updatedAt)}
                     </p>
@@ -198,12 +200,12 @@ export default async function HomePage() {
         </div>
 
         {/* Coluna 2: Guias PoE 2 */}
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Link
             href="/starter-builds"
-            className="group flex items-center justify-between rounded-xl border border-white/10 bg-gradient-to-r from-[#232333] to-[#232b3b] p-5 transition hover:border-[#38bdf8]/60"
+            className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 bg-gradient-to-r from-[#232333] to-[#232b3b] p-4 transition hover:border-[#38bdf8]/60 sm:p-5"
           >
-            <div>
+            <div className="min-w-0">
               <p className="flex items-center gap-2 font-display text-base font-bold text-white group-hover:text-[#38bdf8]">
                 <Poe2GrimoireIcon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 Guias & Progressão
@@ -215,7 +217,7 @@ export default async function HomePage() {
             <ArrowRight className="h-5 w-5 shrink-0 text-[#38bdf8]" />
           </Link>
 
-          <div className="flex-1 rounded-xl border border-white/10 bg-[#232333] p-4">
+          <div className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#232333] p-4">
             <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wider text-white">
               Guias Essenciais
             </h2>
@@ -224,12 +226,12 @@ export default async function HomePage() {
                 <Link
                   key={g.slug}
                   href="/starter-builds"
-                  className="group block py-2.5 first:pt-0 last:pb-0"
+                  className="group block min-w-0 py-2.5 first:pt-0 last:pb-0"
                 >
                   <p className="line-clamp-1 text-sm font-medium text-white group-hover:text-[#f2bf43]">
                     {g.titlePt}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#a9a9b8]">
+                  <p className="mt-0.5 truncate text-[11px] text-[#a9a9b8]">
                     {g.category} • {g.readTime} • {formatDatePtBr(g.updatedAt)}
                   </p>
                 </Link>
@@ -239,12 +241,12 @@ export default async function HomePage() {
         </div>
 
         {/* Coluna 3: Resumo 1.0 + Top Characters */}
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Link
             href="/tier-list"
-            className="group flex items-center justify-between rounded-xl border border-[#fc7c00]/30 bg-gradient-to-r from-[#232333] to-[#322229] p-5 transition hover:border-[#fc7c00]"
+            className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#fc7c00]/30 bg-gradient-to-r from-[#232333] to-[#322229] p-4 transition hover:border-[#fc7c00] sm:p-5"
           >
-            <div>
+            <div className="min-w-0">
               <p className="flex items-center gap-2 font-display text-base font-bold text-white group-hover:text-[#fc7c00]">
                 <Poe2CrownCrestIcon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 Meta {patch.code} & Ranking
@@ -256,7 +258,7 @@ export default async function HomePage() {
             <ArrowRight className="h-5 w-5 shrink-0 text-[#fc7c00]" />
           </Link>
 
-          <div className="flex-1 rounded-xl border border-white/10 bg-[#232333] p-4">
+          <div className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#232333] p-4">
             <h2 className="mb-3 font-display text-sm font-bold uppercase tracking-wider text-white">
               Top Personagens da Liga
             </h2>

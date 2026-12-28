@@ -447,10 +447,10 @@ export function BuildDetailClient({
       </div>
 
       {/* Hero da Build (estilo Mobalytics PoE 2) */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#242438] via-[#1c1c2e] to-[#131320] p-5 shadow-xl sm:p-6">
+      <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#242438] via-[#1c1c2e] to-[#131320] p-4 shadow-xl sm:p-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#f2bf43]/10 blur-3xl"
+          className="pointer-events-none absolute right-0 top-0 h-48 w-48 rounded-full bg-[#f2bf43]/10 blur-3xl sm:-right-16 sm:-top-16 sm:h-64 sm:w-64"
         />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
@@ -560,11 +560,11 @@ export function BuildDetailClient({
               className="h-full w-full object-cover object-center"
             />
           </div>
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words font-display text-xl font-extrabold tracking-tight text-white sm:text-3xl">
               {build.titlePt}
             </h1>
-            <p className="mt-1 font-mono text-xs text-[#a9a9b8]">
+            <p className="mt-1 break-words font-mono text-xs text-[#a9a9b8]">
               {build.titleEn}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -585,7 +585,7 @@ export function BuildDetailClient({
         </p>
 
         {/* Metadados principais */}
-        <div className="relative z-10 mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative z-10 mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-white/5 bg-[#151523]/90 p-3">
             <span className="block text-[10px] uppercase tracking-wider text-[#a9a9b8]">
               Classe / Ascendência

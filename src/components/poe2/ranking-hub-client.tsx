@@ -90,20 +90,20 @@ export function RankingHubClient({
       : HARDCORE_LADDER_PLAYERS;
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 max-w-full space-y-5 overflow-x-clip">
       {/* Navegação Principal do Ranking */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#1d1d2d] p-2.5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#1d1d2d] p-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <div
           role="tablist"
           aria-label="Tipo de ranking"
-          className="inline-flex flex-wrap gap-1.5"
+          className="flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "builds"}
             onClick={() => setActiveTab("builds")}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:px-4 sm:text-sm ${
               activeTab === "builds"
                 ? "bg-[#f2bf43] text-[#12121f]"
                 : "bg-[#151523] text-[#ceced6] hover:bg-[#2a2a3e] hover:text-white"
@@ -118,7 +118,7 @@ export function RankingHubClient({
             role="tab"
             aria-selected={activeTab === "players"}
             onClick={() => setActiveTab("players")}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:px-4 sm:text-sm ${
               activeTab === "players"
                 ? "bg-[#f2bf43] text-[#12121f]"
                 : "bg-[#151523] text-[#ceced6] hover:bg-[#2a2a3e] hover:text-white"
@@ -133,7 +133,7 @@ export function RankingHubClient({
             role="tab"
             aria-selected={activeTab === "ascendancies"}
             onClick={() => setActiveTab("ascendancies")}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:px-4 sm:text-sm ${
               activeTab === "ascendancies"
                 ? "bg-[#f2bf43] text-[#12121f]"
                 : "bg-[#151523] text-[#ceced6] hover:bg-[#2a2a3e] hover:text-white"
@@ -230,7 +230,7 @@ export function RankingHubClient({
                     </span>
                   </div>
 
-                  <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
                     {items.length === 0 ? (
                       <p className="text-xs text-[#a9a9b8]">
                         Nenhuma build neste tier para o filtro selecionado.
@@ -243,15 +243,15 @@ export function RankingHubClient({
                           <Link
                             key={b.slug}
                             href={`/builds/${b.slug}`}
-                            className="group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#171726] p-3 transition hover:border-[#f2bf43]/55 hover:bg-[#212136]"
+                            className="group flex w-full min-w-0 items-center justify-between gap-3 overflow-hidden rounded-xl border border-white/10 bg-[#171726] p-3 transition hover:border-[#f2bf43]/55 hover:bg-[#212136]"
                           >
-                            <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex min-w-0 flex-1 items-center gap-3">
                               <img
                                 src={`/avatars/ascendancies/${b.ascendancyId}.webp`}
                                 alt={asc?.namePt ?? b.ascendancyId}
-                                className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-[#f2bf43]/35 transition group-hover:scale-105"
+                                className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#f2bf43]/35 transition group-hover:scale-105 sm:h-12 sm:w-12"
                               />
-                              <div className="min-w-0 space-y-0.5">
+                              <div className="min-w-0 flex-1 space-y-0.5">
                                 <p className="truncate text-sm font-bold text-white group-hover:text-[#f2bf43]">
                                   {b.mainSkillPt}
                                 </p>

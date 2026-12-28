@@ -537,8 +537,8 @@ export function AdminDashboardClient({
       {/* ABA: CONTAS */}
       {activeTab === "users" && (
         <section className="space-y-4 rounded-2xl border border-white/10 bg-[#232333] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-[240px] flex-1">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px]">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
               <input
                 type="search"
@@ -743,8 +743,8 @@ export function AdminDashboardClient({
       {/* ABA: BUILDS PUBLICADAS */}
       {activeTab === "builds" && (
         <section className="space-y-4 rounded-2xl border border-white/10 bg-[#232333] p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative min-w-[240px] flex-1">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="relative w-full min-w-0 flex-1 sm:min-w-[240px]">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
               <input
                 type="search"

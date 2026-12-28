@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
   FlaskConical,
   Gem,
   RotateCcw,
@@ -19,6 +20,7 @@ import {
   TrendingDown,
   TrendingUp,
   Upload,
+  X,
 } from "lucide-react";
 import type { GearSlotRecommendation } from "@/data/sample-builds";
 import {
@@ -363,6 +365,7 @@ export function GearPlannerEditor({
     left: number;
     top: number;
   } | null>(null);
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const previewCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -997,15 +1000,20 @@ export function GearPlannerEditor({
     return (
       <button
         type="button"
-        onClick={() => setSelectedSlotId(slotId)}
-        onMouseEnter={(e) => {
-          if (hasItem) openSlotPreview(slotId, e.currentTarget);
+        onClick={() => {
+          setSelectedSlotId(slotId);
+          setHoveredSlotPreview(null);
         }}
-        onMouseLeave={scheduleCloseSlotPreview}
-        onFocus={(e) => {
-          if (hasItem) openSlotPreview(slotId, e.currentTarget);
+        onPointerEnter={(e) => {
+          if (e.pointerType === "mouse" && hasItem) {
+            openSlotPreview(slotId, e.currentTarget);
+          }
         }}
-        onBlur={scheduleCloseSlotPreview}
+        onPointerLeave={(e) => {
+          if (e.pointerType === "mouse") {
+            scheduleCloseSlotPreview();
+          }
+        }}
         aria-pressed={isSelected}
         aria-label={`Editar ${SLOT_DEFS[slotId].labelPt}`}
         className={`group relative flex flex-col items-center justify-center overflow-hidden border transition-all duration-150 ${rarityClass} ${tintClass} ${
@@ -1022,11 +1030,11 @@ export function GearPlannerEditor({
         {hasItem && item?.runePt?.trim() && (
           <span
             title={`Engaste: ${item.runePt}`}
-            className="pointer-events-none absolute right-1.5 top-1.5 z-10 h-2 w-2 rotate-45 border border-[#f2bf43] bg-[#f2bf43]/40 shadow-[0_0_6px_rgba(242,191,67,0.7)]"
+            className="pointer-events-none absolute right-1 top-1 z-10 h-2 w-2 rotate-45 border border-[#f2bf43] bg-[#f2bf43]/40 shadow-[0_0_6px_rgba(242,191,67,0.7)] sm:right-1.5 sm:top-1.5"
           />
         )}
 
-        <div className="relative z-[1] flex h-full w-full items-center justify-center p-1.5 sm:p-2">
+        <div className="relative z-[1] flex h-full w-full items-center justify-center p-1 sm:p-2">
           {hasItem && item ? (
             <GameAssetImage
               urls={iconUrls}
@@ -1038,7 +1046,7 @@ export function GearPlannerEditor({
             <div className="flex flex-col items-center justify-center gap-0.5 opacity-80 transition group-hover:opacity-100">
               <SlotSilhouette slotId={slotId} />
               {!compactLabel && (
-                <span className="text-[9px] font-medium uppercase tracking-wider text-[#8c7d65]">
+                <span className="hidden text-[9px] font-medium uppercase tracking-wider text-[#8c7d65] sm:inline">
                   {SLOT_DEFS[slotId].shortPt}
                 </span>
               )}
@@ -1054,7 +1062,7 @@ export function GearPlannerEditor({
             displayEn.toLowerCase() !== displayPt.toLowerCase();
           return (
             <span
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center bg-gradient-to-t from-black/95 via-black/80 to-transparent px-1.5 pb-1 pt-3 text-center leading-tight"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden flex-col items-center bg-gradient-to-t from-black/95 via-black/80 to-transparent px-1.5 pb-1 pt-3 text-center leading-tight sm:flex"
               title={showEnSubtitle ? `${displayPt} (${displayEn})` : displayPt}
             >
               <span
@@ -1075,11 +1083,11 @@ export function GearPlannerEditor({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4 overflow-x-clip">
       {/* Barra de Ferramentas: Apenas Builds Salvas no Perfil */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1b1b2b] px-4 py-3 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-semibold text-[#f2bf43]">
+      <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#1b1b2b] p-3 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
+          <span className="shrink-0 font-semibold text-[#f2bf43]">
             Builds do Perfil:
           </span>
 
@@ -1104,7 +1112,7 @@ export function GearPlannerEditor({
                   id ? `/build-planner?saved=${encodeURIComponent(id)}` : "/build-planner"
                 );
               }}
-              className="rounded-lg border border-[#f2bf43]/40 bg-[#12121f] px-3 py-1.5 text-xs font-medium text-white focus:border-[#f2bf43] focus:outline-none"
+              className="w-full min-w-0 max-w-full truncate rounded-lg border border-[#f2bf43]/40 bg-[#12121f] px-3 py-1.5 text-xs font-medium text-white focus:border-[#f2bf43] focus:outline-none sm:w-auto sm:max-w-[280px]"
             >
               <option value="">Rascunho atual (sem build vinculada)</option>
               {savedProfileBuilds.map((b) => (
@@ -1135,7 +1143,7 @@ export function GearPlannerEditor({
             }}
             placeholder="Link (poe.ninja, pobb.in, maxroll, pob.codes, poe2db, pastebin) ou código PoB2"
             title="Suporta poe.ninja, pobb.in, maxroll.gg/poe2/pob, pob.codes, poe2db.tw, Pastebin, Rentry, GitHub Raw, pob://, código PoB2 ou JSON .build"
-            className="w-72 rounded-lg border border-white/15 bg-[#12121f] px-2.5 py-1.5 text-[11px] text-white placeholder-[#7f7f94] focus:border-[#f2bf43] focus:outline-none"
+            className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#12121f] px-2.5 py-1.5 text-[11px] text-white placeholder-[#7f7f94] focus:border-[#f2bf43] focus:outline-none sm:w-72 sm:flex-none"
           />
           <button
             type="submit"
@@ -1190,8 +1198,8 @@ export function GearPlannerEditor({
       </div>
 
       {/* Card Compacto de Recomendações do Ato & Classe */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f2bf43]/25 bg-gradient-to-r from-[#1d1a26] via-[#181828] to-[#141422] px-4 py-3 text-xs">
-        <div className="min-w-0 flex-1 space-y-1">
+      <div className="flex flex-col gap-3 rounded-xl border border-[#f2bf43]/25 bg-gradient-to-r from-[#1d1a26] via-[#181828] to-[#141422] p-3.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded border border-[#f2bf43]/40 bg-[#f2bf43]/15 px-2 py-0.5 font-display text-[10px] font-bold uppercase tracking-wider text-[#f2bf43]">
               {actMeta.labelPt}
@@ -1200,7 +1208,7 @@ export function GearPlannerEditor({
               {classMeta?.namePt ?? activeClassId} • {actMeta.levelRange}
             </span>
           </div>
-          <p className="text-[11px] text-[#d4d4df]">
+          <p className="text-[11px] leading-relaxed text-[#d4d4df]">
             <strong className="text-[#f2bf43]">Foco:</strong>{" "}
             {actRecommendation.weaponHintPt} •{" "}
             <strong className="text-[#ceced6]">Engaste:</strong>{" "}
@@ -1211,7 +1219,7 @@ export function GearPlannerEditor({
         </div>
 
         {!isLoadedOrImportedBuild && (
-          <div className="flex flex-col items-end gap-1">
+          <div className="flex flex-col items-start gap-1 sm:items-end">
             <div className="flex flex-wrap items-center justify-end gap-2">
               {undoGearSnapshot && undoGearSnapshot.act === activeAct && (
                 <button
@@ -1239,389 +1247,232 @@ export function GearPlannerEditor({
         )}
       </div>
 
-      {/* Layout Principal: Coluna Esquerda (Paperdoll + Atributos Derivados) | Coluna Direita (Editor) */}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.08fr)_minmax(430px,0.92fr)]">
-        {/* COLUNA ESQUERDA: PAPERDOLL + ATRIBUTOS & EFEITOS DERIVADOS */}
-        <div className="space-y-4">
-          {/* Paperdoll Interativo PoE 2 */}
-          <div className="relative overflow-hidden rounded-xl border-2 border-[#6e5a3b] bg-[#0b0b10] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.75)] sm:p-5">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-1.5 rounded-lg border border-[#9c804e]/35"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(128,104,64,0.16),transparent_62%),linear-gradient(180deg,#15151d_0%,#0b0b10_100%)]"
-            />
+      {/* Layout Principal: Mobile (Paperdoll -> Editor -> Stats) | Desktop xl (Esquerda: Paperdoll + Stats | Direita: Editor) */}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(430px,0.92fr)] xl:gap-5">
+        {/* BLOCO 1: PAPERDOLL INTERATIVO PoE 2 */}
+        <div className="relative min-w-0 overflow-hidden rounded-xl border-2 border-[#6e5a3b] bg-[#0b0b10] p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)] sm:p-5 xl:col-start-1 xl:row-start-1">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-1.5 rounded-lg border border-[#9c804e]/35"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(128,104,64,0.16),transparent_62%),linear-gradient(180deg,#15151d_0%,#0b0b10_100%)]"
+          />
 
-            <div className="relative z-10 mx-auto max-w-[650px]">
-              <p className="mb-3 text-center text-[11px] text-[#b4a894]">
+          <div className="relative z-10 mx-auto max-w-[650px]">
+            <p className="mb-2.5 text-center text-[11px] text-[#b4a894] sm:mb-3">
+              <span className="sm:hidden">
+                Toque em qualquer espaço para editar ou trocar o item logo abaixo.
+              </span>
+              <span className="hidden sm:inline">
                 Passe o mouse sobre um item para ver a prévia in-game ou clique
                 em qualquer espaço para editar, filtrar por raridade ou aplicar
                 Runas e Núcleos d&apos;Alma.
-              </p>
-
-              <div className="grid grid-cols-[0.58fr_1.15fr_0.85fr_1.4fr_0.85fr_1.15fr] items-start gap-1.5 sm:gap-2.5">
-                {/* COLUNA 0 (LATERAL ESQUERDA): TALISMÃ (como no inventário real do Druida PoE 2) */}
-                <div className="flex flex-col items-center pt-6 sm:pt-7">
-                  {renderSlotButton(
-                    "talisman",
-                    "h-[120px] w-full sm:h-[154px]",
-                    true
-                  )}
-                  <span className="mt-1 text-center font-mono text-[8px] uppercase tracking-widest text-[#8c7d65]">
-                    Talismã
-                  </span>
-                </div>
-
-                {/* COLUNA 1: ARMA I / II */}
-                <div className="flex flex-col items-stretch pt-1">
-                  <div className="z-20 mx-auto mb-[-1px] flex">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWeaponSet(1);
-                        setSelectedSlotId("weapon");
-                      }}
-                      className={`border border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
-                        weaponSet === 1
-                          ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
-                          : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
-                      }`}
-                    >
-                      I
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWeaponSet(2);
-                        setSelectedSlotId("weapon2");
-                      }}
-                      className={`border border-l-0 border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
-                        weaponSet === 2
-                          ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
-                          : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
-                      }`}
-                    >
-                      II
-                    </button>
-                  </div>
-                  {renderSlotButton(
-                    activeWeaponSlot,
-                    "h-[210px] w-full sm:h-[268px]"
-                  )}
-                </div>
-
-                {/* COLUNA 2: ANEL 1 -> LUVAS -> FRASCO DE VIDA */}
-                <div className="flex flex-col items-center gap-2.5 pt-[128px] sm:gap-3 sm:pt-[164px]">
-                  {renderSlotButton(
-                    "ring1",
-                    "h-12 w-12 sm:h-16 sm:w-16",
-                    true
-                  )}
-                  {renderSlotButton(
-                    "gloves",
-                    "mt-1 h-[84px] w-full sm:h-[110px]"
-                  )}
-                  {renderSlotButton(
-                    "lifeFlask",
-                    "h-[84px] w-12 sm:h-[106px] sm:w-[62px]",
-                    true,
-                    "life"
-                  )}
-                </div>
-
-                {/* COLUNA 3: ELMO -> PEITORAL -> CINTO -> 3 CHARMS */}
-                <div className="flex flex-col items-center gap-2.5 sm:gap-3">
-                  {renderSlotButton(
-                    "helmet",
-                    "h-[88px] w-[88px] sm:h-[112px] sm:w-[116px]"
-                  )}
-                  {renderSlotButton(
-                    "body",
-                    "h-[136px] w-[96px] sm:h-[172px] sm:w-[126px]"
-                  )}
-                  {renderSlotButton("belt", "h-11 w-full sm:h-[52px]", true)}
-
-                  <div className="mt-1 w-full">
-                    <div className="grid grid-cols-3 gap-1 border border-[#5c4b30]/85 bg-[#08080c]/95 p-1">
-                      {(["charm1", "charm2", "charm3"] as const).map((cid) => (
-                        <div key={cid}>
-                          {renderSlotButton(
-                            cid,
-                            "h-14 w-full sm:h-[64px]",
-                            true
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <p className="mt-1 text-center font-mono text-[9px] uppercase tracking-widest text-[#8c7d65]">
-                      Patuás (Charms)
-                    </p>
-                  </div>
-                </div>
-
-                {/* COLUNA 4: AMULETO -> ANEL 2 -> BOTAS -> FRASCO DE MANA */}
-                <div className="flex flex-col items-center gap-2.5 pt-[70px] sm:gap-3 sm:pt-[90px]">
-                  {renderSlotButton(
-                    "amulet",
-                    "h-12 w-12 sm:h-16 sm:w-16",
-                    true
-                  )}
-                  {renderSlotButton(
-                    "ring2",
-                    "h-12 w-12 sm:h-16 sm:w-16",
-                    true
-                  )}
-                  {renderSlotButton(
-                    "boots",
-                    "mt-1 h-[84px] w-full sm:h-[110px]"
-                  )}
-                  {renderSlotButton(
-                    "manaFlask",
-                    "h-[84px] w-12 sm:h-[106px] sm:w-[62px]",
-                    true,
-                    "mana"
-                  )}
-                </div>
-
-                {/* COLUNA 5: MÃO SECUNDÁRIA I / II */}
-                <div className="flex flex-col items-stretch pt-1">
-                  <div className="z-20 mx-auto mb-[-1px] flex">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWeaponSet(1);
-                        setSelectedSlotId("offhand");
-                      }}
-                      className={`border border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
-                        weaponSet === 1
-                          ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
-                          : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
-                      }`}
-                    >
-                      I
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWeaponSet(2);
-                        setSelectedSlotId("offhand2");
-                      }}
-                      className={`border border-l-0 border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
-                        weaponSet === 2
-                          ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
-                          : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
-                      }`}
-                    >
-                      II
-                    </button>
-                  </div>
-                  {renderSlotButton(
-                    activeOffhandSlot,
-                    "h-[210px] w-full sm:h-[268px]"
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* PAINEL: ATRIBUTOS & EFEITOS DERIVADOS TOTAIS DOS ITENS (modelo da imagem) */}
-          <section className="space-y-4 rounded-xl border border-white/10 bg-[#141422] p-4 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xs font-bold uppercase tracking-wider text-[#d4d4df]">
-                Atributos &amp; Efeitos Derivados (Itens — Set{" "}
-                {weaponSet === 1 ? "I" : "II"})
-              </h2>
-              <span className="font-mono text-[11px] text-[#a9a9b8]">
-                PoE 2 (1:2 / 1:5 / 1:2)
               </span>
-            </div>
+            </p>
 
-            {/* 3 Cards Coloridos: FOR / DES / INT */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-rose-500/35 bg-gradient-to-b from-[#2b151e] to-[#1a1017] p-3 text-center">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-300">
-                  FOR (STR)
+            {/* 5 colunas fluidas no mobile (< sm) sem cortes; 6 colunas com Talismã lateral no sm+ */}
+            <div className="grid grid-cols-[1.12fr_0.82fr_1.38fr_0.82fr_1.12fr] items-start gap-1.5 sm:grid-cols-[0.58fr_1.15fr_0.85fr_1.4fr_0.85fr_1.15fr] sm:gap-2.5">
+              {/* COLUNA 0 (DESKTOP sm+): TALISMÃ */}
+              <div className="hidden flex-col items-center pt-7 sm:flex">
+                {renderSlotButton("talisman", "h-[154px] w-full", true)}
+                <span className="mt-1 text-center font-mono text-[8px] uppercase tracking-widest text-[#8c7d65]">
+                  Talismã
                 </span>
-                <p className="mt-1 font-mono text-2xl font-extrabold text-white">
-                  +{gearSummary.str}
-                </p>
-                <div className="mt-2 border-t border-rose-500/20 pt-1.5 text-[11px] font-semibold text-rose-200">
-                  +{gearSummary.lifeFromStr} Vida Máx.
+              </div>
+
+              {/* COLUNA 1: ARMA I / II */}
+              <div className="flex min-w-0 flex-col items-stretch pt-1">
+                <div className="z-20 mx-auto mb-[-1px] flex">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWeaponSet(1);
+                      setSelectedSlotId("weapon");
+                    }}
+                    className={`border border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
+                      weaponSet === 1
+                        ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
+                        : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
+                    }`}
+                  >
+                    I
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWeaponSet(2);
+                      setSelectedSlotId("weapon2");
+                    }}
+                    className={`border border-l-0 border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
+                      weaponSet === 2
+                        ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
+                        : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
+                    }`}
+                  >
+                    II
+                  </button>
                 </div>
+                {renderSlotButton(
+                  activeWeaponSlot,
+                  "aspect-[1/2.2] w-full sm:aspect-auto sm:h-[268px]"
+                )}
               </div>
 
-              <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-b from-[#132920] to-[#0f1a18] p-3 text-center">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                  DES (DEX)
-                </span>
-                <p className="mt-1 font-mono text-2xl font-extrabold text-white">
-                  +{gearSummary.dex}
-                </p>
-                <div className="mt-2 border-t border-emerald-500/20 pt-1.5 text-[11px] font-semibold text-emerald-200">
-                  +{gearSummary.accuracyFromDex} Precisão
-                </div>
+              {/* COLUNA 2: ANEL 1 -> LUVAS -> FRASCO DE VIDA */}
+              <div className="flex min-w-0 flex-col items-center gap-2 pt-[74px] sm:gap-3 sm:pt-[164px]">
+                {renderSlotButton(
+                  "ring1",
+                  "h-10 w-10 sm:h-16 sm:w-16",
+                  true
+                )}
+                {renderSlotButton(
+                  "gloves",
+                  "mt-0.5 aspect-square w-full sm:mt-1 sm:aspect-auto sm:h-[110px]"
+                )}
+                {renderSlotButton(
+                  "lifeFlask",
+                  "aspect-[1/1.75] w-9 sm:aspect-auto sm:h-[106px] sm:w-[62px]",
+                  true,
+                  "life"
+                )}
               </div>
 
-              <div className="rounded-xl border border-blue-500/35 bg-gradient-to-b from-[#14203a] to-[#101627] p-3 text-center">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-blue-300">
-                  INT
-                </span>
-                <p className="mt-1 font-mono text-2xl font-extrabold text-white">
-                  +{gearSummary.int}
-                </p>
-                <div className="mt-2 border-t border-blue-500/20 pt-1.5 text-[11px] font-semibold text-blue-200">
-                  +{gearSummary.manaFromInt} Mana Máx.
-                </div>
-              </div>
-            </div>
+              {/* COLUNA 3: ELMO -> PEITORAL -> CINTO -> 3 CHARMS */}
+              <div className="flex min-w-0 flex-col items-center gap-2 sm:gap-3">
+                {renderSlotButton(
+                  "helmet",
+                  "aspect-square w-[82%] max-w-[116px] sm:aspect-auto sm:h-[112px] sm:w-[116px]"
+                )}
+                {renderSlotButton(
+                  "body",
+                  "aspect-[1/1.4] w-[88%] max-w-[126px] sm:aspect-auto sm:h-[172px] sm:w-[126px]"
+                )}
+                {renderSlotButton(
+                  "belt",
+                  "h-9 w-full sm:h-[52px]",
+                  true
+                )}
 
-            {/* Bloco: EFEITOS DOS EQUIPAMENTOS */}
-            <div className="space-y-3 rounded-xl border border-white/10 bg-[#10101c] p-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white">
-                  Efeitos dos Equipamentos
-                </h3>
-                <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold">
-                  <span className="rounded border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
-                    +{gearSummary.gains.length}
-                  </span>
-                  <span className="rounded border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 text-rose-300">
-                    -{gearSummary.losses.length}
-                  </span>
-                </div>
-              </div>
-
-              {/* Abas de filtro de efeitos */}
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    {
-                      id: "all",
-                      label: `Todos (${gearSummary.allStats.length})`,
-                    },
-                    {
-                      id: "gains",
-                      label: `Ganhos (${gearSummary.gains.length})`,
-                    },
-                    {
-                      id: "losses",
-                      label: `Perdas (${gearSummary.losses.length})`,
-                    },
-                    {
-                      id: "offense",
-                      label: `Ofensivo (${gearSummary.byCategory.offense.length})`,
-                    },
-                    {
-                      id: "defense",
-                      label: `Defesa (${gearSummary.byCategory.defense.length})`,
-                    },
-                    {
-                      id: "utility",
-                      label: `Utilidade (${gearSummary.byCategory.utility.length})`,
-                    },
-                  ] as const
-                ).map((t) => {
-                  const active = statsTab === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setStatsTab(t.id)}
-                      className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
-                        active
-                          ? "border-[#f2bf43] bg-[#f2bf43]/15 text-[#f2bf43]"
-                          : "border-white/10 bg-[#191929] text-[#ceced6] hover:border-white/25"
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Lista de efeitos agregados */}
-              {visibleEffects.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-white/10 bg-[#151524] p-4 text-center text-xs text-[#a9a9b8]">
-                  Equipe itens no inventário acima para ver a soma total de
-                  atributos e efeitos derivados.
-                </p>
-              ) : (
-                <div className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
-                  {visibleEffects.map((stat) => {
-                    const isLoss = stat.polarity === "loss";
-                    return (
-                      <div
-                        key={stat.key}
-                        className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
-                          isLoss
-                            ? "border-rose-500/25 bg-rose-500/10 text-rose-100"
-                            : "border-emerald-500/25 bg-emerald-500/10 text-emerald-100"
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          {isLoss ? (
-                            <TrendingDown className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                          ) : (
-                            <TrendingUp className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                          )}
-                          <span className="break-words leading-snug">
-                            {stat.text}
-                          </span>
-                        </div>
-                        {stat.count > 1 && (
-                          <span className="shrink-0 rounded bg-black/40 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#ceced6]">
-                            {stat.count}×
-                          </span>
+                <div className="mt-0.5 w-full sm:mt-1">
+                  <div className="grid grid-cols-3 gap-0.5 border border-[#5c4b30]/85 bg-[#08080c]/95 p-0.5 sm:gap-1 sm:p-1">
+                    {(["charm1", "charm2", "charm3"] as const).map((cid) => (
+                      <div key={cid}>
+                        {renderSlotButton(
+                          cid,
+                          "h-11 w-full sm:h-[64px]",
+                          true
                         )}
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Bloco: ÚNICOS & RUNAS EQUIPADAS (equivalente a Notáveis Principais) */}
-            {(gearSummary.uniques.length > 0 || gearSummary.runes.length > 0) && (
-              <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#10101c] p-3.5">
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[#d4d4df]">
-                  Únicos &amp; Runas Equipadas
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  {gearSummary.uniques.map((u, idx) => (
-                    <span
-                      key={`u-${idx}`}
-                      className="rounded-md border border-[#af6025]/50 bg-[#af6025]/15 px-2.5 py-1 text-[11px] font-semibold text-[#f59e0b]"
-                    >
-                      {u}
-                    </span>
-                  ))}
-                  {gearSummary.runes.map((r, idx) => (
-                    <span
-                      key={`r-${idx}`}
-                      className="rounded-md border border-[#f2bf43]/35 bg-[#f2bf43]/10 px-2.5 py-1 text-[11px] font-medium text-[#f2bf43]"
-                    >
-                      ◆ {r}
-                    </span>
-                  ))}
+                    ))}
+                  </div>
+                  <p className="mt-1 text-center font-mono text-[8px] uppercase tracking-wider text-[#8c7d65] sm:text-[9px] sm:tracking-widest">
+                    Patuás (Charms)
+                  </p>
                 </div>
               </div>
-            )}
-          </section>
+
+              {/* COLUNA 4: AMULETO -> ANEL 2 -> BOTAS -> FRASCO DE MANA */}
+              <div className="flex min-w-0 flex-col items-center gap-2 pt-[30px] sm:gap-3 sm:pt-[90px]">
+                {renderSlotButton(
+                  "amulet",
+                  "h-10 w-10 sm:h-16 sm:w-16",
+                  true
+                )}
+                {renderSlotButton(
+                  "ring2",
+                  "h-10 w-10 sm:h-16 sm:w-16",
+                  true
+                )}
+                {renderSlotButton(
+                  "boots",
+                  "mt-0.5 aspect-square w-full sm:mt-1 sm:aspect-auto sm:h-[110px]"
+                )}
+                {renderSlotButton(
+                  "manaFlask",
+                  "aspect-[1/1.75] w-9 sm:aspect-auto sm:h-[106px] sm:w-[62px]",
+                  true,
+                  "mana"
+                )}
+              </div>
+
+              {/* COLUNA 5: MÃO SECUNDÁRIA I / II */}
+              <div className="flex min-w-0 flex-col items-stretch pt-1">
+                <div className="z-20 mx-auto mb-[-1px] flex">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWeaponSet(1);
+                      setSelectedSlotId("offhand");
+                    }}
+                    className={`border border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
+                      weaponSet === 1
+                        ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
+                        : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
+                    }`}
+                  >
+                    I
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWeaponSet(2);
+                      setSelectedSlotId("offhand2");
+                    }}
+                    className={`border border-l-0 border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
+                      weaponSet === 2
+                        ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
+                        : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
+                    }`}
+                  >
+                    II
+                  </button>
+                </div>
+                {renderSlotButton(
+                  activeOffhandSlot,
+                  "aspect-[1/2.2] w-full sm:aspect-auto sm:h-[268px]"
+                )}
+              </div>
+            </div>
+
+            {/* Faixa compacta de Talismã exclusiva Mobile (< sm) para manter o grid principal em 5 colunas sem cortes */}
+            <div className="mt-2.5 flex items-center justify-between gap-2.5 rounded-lg border border-[#5c4b30]/60 bg-[#0d0d16]/90 px-2.5 py-2 sm:hidden">
+              <div className="flex min-w-0 items-center gap-2.5">
+                {renderSlotButton("talisman", "h-11 w-11 shrink-0", true)}
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#f2bf43]">
+                    Talismã (Metamorfose)
+                  </p>
+                  <p className="truncate text-[11px] text-[#a9a9b8]">
+                    {itemsBySlot.talisman?.itemNamePt ||
+                      itemsBySlot.talisman?.itemNameEn ||
+                      "Toque para equipar talismã"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedSlotId("talisman")}
+                className="shrink-0 rounded-md border border-[#f2bf43]/40 bg-[#f2bf43]/10 px-2.5 py-1 text-[11px] font-semibold text-[#f2bf43]"
+              >
+                Editar
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* COLUNA DIREITA: PAINEL LIMPO EM 3 ABAS (CATÁLOGO | RUNAS & ENGASTES | PERSONALIZAR) */}
-        <div className="space-y-4">
+        {/* BLOCO 2: PAINEL DE EDIÇÃO DO SLOT (Logo abaixo do Paperdoll no mobile; Coluna Direita no desktop xl+) */}
+        <div className="min-w-0 space-y-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <div className="overflow-hidden rounded-xl border border-[#6e5a3b]/55 bg-[#171726] shadow-xl">
             {/* Cabeçalho do Slot Selecionado + Resumo Compacto */}
-            <div className="border-b border-white/10 bg-[#131320] px-4 py-3.5 sm:px-5">
-              <div className="flex items-center justify-between gap-2">
-                <div>
+            <div className="border-b border-white/10 bg-[#131320] px-3.5 py-3 sm:px-5 sm:py-3.5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
                   <span className="font-display text-sm font-bold uppercase tracking-wider text-[#f2bf43]">
                     {SLOT_DEFS[selectedSlotId].labelPt}
                   </span>
-                  <p className="text-[11px] text-[#a9a9b8]">
+                  <p className="break-words text-[11px] text-[#a9a9b8]">
                     {hasCurrentItemContent
                       ? `${getDisplayNamePt(currentItem)}${currentItem.itemNameEn && currentItem.itemNameEn.toLowerCase() !== getDisplayNamePt(currentItem).toLowerCase() ? ` (${currentItem.itemNameEn})` : ""} • ${RARITY_STYLES[currentItem.rarity].labelPt}`
                       : "Espaço vazio — escolha um item ou personalize"}
@@ -1629,14 +1480,24 @@ export function GearPlannerEditor({
                 </div>
 
                 {hasCurrentItemContent && (
-                  <button
-                    type="button"
-                    onClick={clearCurrentSlot}
-                    className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/20"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    Limpar slot
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setMobilePreviewOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-md border border-[#f2bf43]/40 bg-[#f2bf43]/10 px-2.5 py-1 text-[11px] font-semibold text-[#f2bf43] transition hover:bg-[#f2bf43] hover:text-[#12121f]"
+                    >
+                      <Eye className="h-3 w-3" />
+                      Prévia
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearCurrentSlot}
+                      className="inline-flex items-center gap-1 rounded-md border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/20"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Limpar
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1651,17 +1512,20 @@ export function GearPlannerEditor({
                     {
                       id: "catalog",
                       label: "Equipamentos",
-                      icon: <Shield className="h-3.5 w-3.5" />,
+                      shortLabel: "Itens",
+                      icon: <Shield className="h-3.5 w-3.5 shrink-0" />,
                     },
                     {
                       id: "runes",
                       label: "Runas & Engaste",
-                      icon: <Gem className="h-3.5 w-3.5" />,
+                      shortLabel: "Runas",
+                      icon: <Gem className="h-3.5 w-3.5 shrink-0" />,
                     },
                     {
                       id: "custom",
                       label: "Personalizar",
-                      icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
+                      shortLabel: "Editar",
+                      icon: <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />,
                     },
                   ] as const
                 ).map((tab) => {
@@ -1673,14 +1537,15 @@ export function GearPlannerEditor({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setEditorTab(tab.id)}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition ${
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-semibold transition sm:py-1.5 ${
                         active
                           ? "bg-[#f2bf43] text-[#12121f] shadow-sm"
                           : "text-[#a9a9b8] hover:bg-white/5 hover:text-white"
                       }`}
                     >
                       {tab.icon}
-                      <span className="truncate">{tab.label}</span>
+                      <span className="sm:hidden">{tab.shortLabel}</span>
+                      <span className="hidden truncate sm:inline">{tab.label}</span>
                     </button>
                   );
                 })}
@@ -1707,7 +1572,7 @@ export function GearPlannerEditor({
                     aria-label="Filtrar por tipo de equipamento"
                     value={catalogCategory}
                     onChange={(e) => setCatalogCategory(e.target.value)}
-                    className="w-full rounded-lg border border-white/10 bg-[#11111e] px-2.5 py-2 text-xs text-[#e2e2ea] focus:border-[#f2bf43] focus:outline-none"
+                    className="w-full min-w-0 truncate rounded-lg border border-white/10 bg-[#11111e] px-2.5 py-2 text-xs text-[#e2e2ea] focus:border-[#f2bf43] focus:outline-none"
                   >
                     <option value="">Todos os tipos</option>
                     <optgroup label="Armas">
@@ -1746,7 +1611,7 @@ export function GearPlannerEditor({
                     onChange={(e) =>
                       setCatalogRarity(e.target.value as CatalogRarityFilter)
                     }
-                    className="w-full rounded-lg border border-white/10 bg-[#11111e] px-2.5 py-2 text-xs text-[#e2e2ea] focus:border-[#f2bf43] focus:outline-none"
+                    className="w-full min-w-0 truncate rounded-lg border border-white/10 bg-[#11111e] px-2.5 py-2 text-xs text-[#e2e2ea] focus:border-[#f2bf43] focus:outline-none"
                   >
                     <option value="all">
                       Todas raridades ({rarityCounts.all})
@@ -1803,7 +1668,7 @@ export function GearPlannerEditor({
                   </div>
                 ) : (
                   <div className="space-y-2.5">
-                    <div className="grid max-h-[380px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                    <div className="grid max-h-[380px] grid-cols-1 gap-2 overflow-x-hidden overflow-y-auto pr-1 sm:grid-cols-2">
                       {catalogItems.map((entry) => {
                         const iconUrls = getItemIconUrls({
                           nameEn: entry.nameEn,
@@ -1817,7 +1682,7 @@ export function GearPlannerEditor({
                             key={entry.id}
                             type="button"
                             onClick={() => applyCatalogEntry(entry)}
-                            className={`flex items-center gap-2.5 rounded-lg border ${rStyle.border} bg-[#121220] p-2 text-left transition hover:bg-[#1e1e33]`}
+                            className={`flex w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg border ${rStyle.border} bg-[#121220] p-2 text-left transition hover:bg-[#1e1e33]`}
                           >
                             <div
                               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md border ${rStyle.border} bg-[#0b0b13] p-1`}
@@ -1931,7 +1796,7 @@ export function GearPlannerEditor({
                   />
                 </div>
 
-                <div className="grid max-h-[380px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                <div className="grid max-h-[380px] grid-cols-1 gap-2 overflow-x-hidden overflow-y-auto pr-1 sm:grid-cols-2">
                   {catalogItems.map((entry) => {
                     const iconUrls = getItemIconUrls({
                       nameEn: entry.nameEn,
@@ -1945,7 +1810,7 @@ export function GearPlannerEditor({
                         key={entry.id}
                         type="button"
                         onClick={() => applyCatalogEntry(entry)}
-                        className={`flex items-start gap-2.5 rounded-lg border ${rStyle.border} bg-[#121220] p-2 text-left transition hover:bg-[#1e1e33]`}
+                        className={`flex w-full min-w-0 items-start gap-2.5 overflow-hidden rounded-lg border ${rStyle.border} bg-[#121220] p-2 text-left transition hover:bg-[#1e1e33]`}
                       >
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border ${rStyle.border} bg-[#0b0b13] p-1`}
@@ -2144,7 +2009,249 @@ export function GearPlannerEditor({
             )}
           </div>
         </div>
+
+        {/* BLOCO 3: ATRIBUTOS & EFEITOS DERIVADOS TOTAIS DOS ITENS (abaixo do Editor no mobile; abaixo do Paperdoll no desktop xl+) */}
+        <section className="min-w-0 space-y-4 rounded-xl border border-white/10 bg-[#141422] p-3.5 shadow-xl sm:p-4 xl:col-start-1 xl:row-start-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-xs font-bold uppercase tracking-wider text-[#d4d4df]">
+              Atributos &amp; Efeitos Derivados (Itens — Set{" "}
+              {weaponSet === 1 ? "I" : "II"})
+            </h2>
+            <span className="font-mono text-[11px] text-[#a9a9b8]">
+              PoE 2 (1:2 / 1:5 / 1:2)
+            </span>
+          </div>
+
+          {/* 3 Cards Coloridos: FOR / DES / INT */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+            <div className="rounded-xl border border-rose-500/35 bg-gradient-to-b from-[#2b151e] to-[#1a1017] p-2 text-center sm:p-3">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-300">
+                FOR (STR)
+              </span>
+              <p className="mt-1 font-mono text-lg font-extrabold text-white sm:text-2xl">
+                +{gearSummary.str}
+              </p>
+              <div className="mt-1.5 border-t border-rose-500/20 pt-1 text-[10px] font-semibold text-rose-200 sm:mt-2 sm:pt-1.5 sm:text-[11px]">
+                +{gearSummary.lifeFromStr} Vida Máx.
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-b from-[#132920] to-[#0f1a18] p-2 text-center sm:p-3">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                DES (DEX)
+              </span>
+              <p className="mt-1 font-mono text-lg font-extrabold text-white sm:text-2xl">
+                +{gearSummary.dex}
+              </p>
+              <div className="mt-1.5 border-t border-emerald-500/20 pt-1 text-[10px] font-semibold text-emerald-200 sm:mt-2 sm:pt-1.5 sm:text-[11px]">
+                +{gearSummary.accuracyFromDex} Precisão
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-blue-500/35 bg-gradient-to-b from-[#14203a] to-[#101627] p-2 text-center sm:p-3">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-blue-300">
+                INT
+              </span>
+              <p className="mt-1 font-mono text-lg font-extrabold text-white sm:text-2xl">
+                +{gearSummary.int}
+              </p>
+              <div className="mt-1.5 border-t border-blue-500/20 pt-1 text-[10px] font-semibold text-blue-200 sm:mt-2 sm:pt-1.5 sm:text-[11px]">
+                +{gearSummary.manaFromInt} Mana Máx.
+              </div>
+            </div>
+          </div>
+
+          {/* Bloco: EFEITOS DOS EQUIPAMENTOS */}
+          <div className="space-y-3 rounded-xl border border-white/10 bg-[#10101c] p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-white">
+                Efeitos dos Equipamentos
+              </h3>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold">
+                <span className="rounded border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+                  +{gearSummary.gains.length}
+                </span>
+                <span className="rounded border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 text-rose-300">
+                  -{gearSummary.losses.length}
+                </span>
+              </div>
+            </div>
+
+            {/* Abas de filtro de efeitos */}
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  {
+                    id: "all",
+                    label: `Todos (${gearSummary.allStats.length})`,
+                  },
+                  {
+                    id: "gains",
+                    label: `Ganhos (${gearSummary.gains.length})`,
+                  },
+                  {
+                    id: "losses",
+                    label: `Perdas (${gearSummary.losses.length})`,
+                  },
+                  {
+                    id: "offense",
+                    label: `Ofensivo (${gearSummary.byCategory.offense.length})`,
+                  },
+                  {
+                    id: "defense",
+                    label: `Defesa (${gearSummary.byCategory.defense.length})`,
+                  },
+                  {
+                    id: "utility",
+                    label: `Utilidade (${gearSummary.byCategory.utility.length})`,
+                  },
+                ] as const
+              ).map((t) => {
+                const active = statsTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setStatsTab(t.id)}
+                    className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? "border-[#f2bf43] bg-[#f2bf43]/15 text-[#f2bf43]"
+                        : "border-white/10 bg-[#191929] text-[#ceced6] hover:border-white/25"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Lista de efeitos agregados */}
+            {visibleEffects.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-white/10 bg-[#151524] p-4 text-center text-xs text-[#a9a9b8]">
+                Equipe itens no inventário acima para ver a soma total de
+                atributos e efeitos derivados.
+              </p>
+            ) : (
+              <div className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
+                {visibleEffects.map((stat) => {
+                  const isLoss = stat.polarity === "loss";
+                  return (
+                    <div
+                      key={stat.key}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                        isLoss
+                          ? "border-rose-500/25 bg-rose-500/10 text-rose-100"
+                          : "border-emerald-500/25 bg-emerald-500/10 text-emerald-100"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        {isLoss ? (
+                          <TrendingDown className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                        ) : (
+                          <TrendingUp className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        )}
+                        <span className="break-words leading-snug">
+                          {stat.text}
+                        </span>
+                      </div>
+                      {stat.count > 1 && (
+                        <span className="shrink-0 rounded bg-black/40 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#ceced6]">
+                          {stat.count}×
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Bloco: ÚNICOS & RUNAS EQUIPADAS */}
+          {(gearSummary.uniques.length > 0 || gearSummary.runes.length > 0) && (
+            <div className="space-y-2.5 rounded-xl border border-white/10 bg-[#10101c] p-3.5">
+              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-[#d4d4df]">
+                Únicos &amp; Runas Equipadas
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
+                {gearSummary.uniques.map((u, idx) => (
+                  <span
+                    key={`u-${idx}`}
+                    className="rounded-md border border-[#af6025]/50 bg-[#af6025]/15 px-2.5 py-1 text-[11px] font-semibold text-[#f59e0b]"
+                  >
+                    {u}
+                  </span>
+                ))}
+                {gearSummary.runes.map((r, idx) => (
+                  <span
+                    key={`r-${idx}`}
+                    className="rounded-md border border-[#f2bf43]/35 bg-[#f2bf43]/10 px-2.5 py-1 text-[11px] font-medium text-[#f2bf43]"
+                  >
+                    ◆ {r}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
       </div>
+
+      {/* Modal sob demanda de Prévia In-Game do Item Selecionado (ideal para Mobile e botão Prévia) */}
+      {mobilePreviewOpen && hasCurrentItemContent && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Prévia In-Game do Item"
+          onClick={() => setMobilePreviewOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-xl border border-white/15 bg-[#0c0c14] p-2.5 shadow-2xl"
+          >
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#a9a9b8]">
+                Prévia In-Game do Item
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorTab("custom");
+                    setMobilePreviewOpen(false);
+                  }}
+                  className="text-[11px] font-semibold text-[#f2bf43] hover:underline"
+                >
+                  Editar atributos →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobilePreviewOpen(false)}
+                  aria-label="Fechar prévia"
+                  className="rounded-lg p-1 text-[#a9a9b8] hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <ItemTooltipCard
+              namePt={getDisplayNamePt(currentItem)}
+              nameEn={currentItem.itemNameEn || currentItem.baseTypeEn}
+              baseTypeEn={currentItem.baseTypeEn}
+              rarity={currentItem.rarity}
+              slot={SLOT_DEFS[selectedSlotId].labelPt}
+              implicitsPt={currentItem.implicitsPt}
+              explicitsPt={
+                currentItem.explicitsPt.length > 0
+                  ? currentItem.explicitsPt
+                  : ["Adicione os modificadores na aba Personalizar."]
+              }
+              runePt={currentItem.runePt || undefined}
+              flavorPt={currentItem.flavorPt || undefined}
+              showTradeLink
+            />
+          </div>
+        </div>
+      )}
 
       {/* Popup flutuante de Prévia In-Game ao passar o mouse sobre o item */}
       {hoveredSlotPreview && (() => {

@@ -198,21 +198,21 @@ export function BrandLogo({ patchCode, compact = false }: BrandLogoProps) {
   }
 
   return (
-    <span className="group inline-flex shrink-0 items-center gap-2.5 sm:gap-3">
-      <span className="relative flex h-10 w-10 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-105">
+    <span className="group inline-flex shrink-0 items-center gap-2 sm:gap-3">
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center transition-transform duration-200 group-hover:scale-105 sm:h-10 sm:w-10">
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 rounded-xl bg-[#fc7c00]/20 opacity-70 blur-md transition-opacity duration-200 group-hover:opacity-100"
         />
-        <BrandLogoMark className="relative h-10 w-10 drop-shadow-[0_2px_10px_rgba(252,124,0,0.28)]" />
+        <BrandLogoMark className="relative h-8 w-8 drop-shadow-[0_2px_10px_rgba(252,124,0,0.28)] sm:h-10 sm:w-10" />
       </span>
 
       <span className="flex flex-col leading-none whitespace-nowrap">
-        <span className="font-display text-base font-bold tracking-wide text-white sm:text-[19px]">
+        <span className="font-display text-sm font-bold tracking-wide text-white sm:text-[19px]">
           PoE2 <span className="text-[#f2bf43]">GuiaBuild</span>
         </span>
         {patchCode && (
-          <span className="mt-1 flex items-center gap-1.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-[#a9a9b8]">
+          <span className="mt-0.5 flex items-center gap-1 font-sans text-[9px] font-semibold uppercase tracking-[0.11em] text-[#a9a9b8] sm:mt-1 sm:gap-1.5 sm:text-[10px] sm:tracking-[0.14em]">
             <span>Brasil</span>
             <span className="h-1 w-1 rounded-full bg-[#f2bf43]" aria-hidden="true" />
             <span className="text-[#ceced6]">Patch {patchCode}</span>

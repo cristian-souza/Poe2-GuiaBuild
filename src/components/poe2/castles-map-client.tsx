@@ -339,6 +339,10 @@ export function CastlesMapClient({
   // Câmera unificada (1:1 entre imagem de fundo e ícones)
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const zoomRef = useRef(zoom);
+  const offsetRef = useRef(offset);
+  zoomRef.current = zoom;
+  offsetRef.current = offset;
   const [isDragging, setIsDragging] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -350,6 +354,18 @@ export function CastlesMapClient({
     origOx: 0,
     origOy: 0,
   });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map()
+  );
+  const pinchRef = useRef<{
+    dist: number;
+    zoom: number;
+    ox: number;
+    oy: number;
+    midX: number;
+    midY: number;
+  } | null>(null);
+  const wasPinchingRef = useRef(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -733,9 +749,17 @@ export function CastlesMapClient({
     bgLoaded,
   ]);
 
-  const findCastleAt = (mx: number, my: number, width: number, height: number) => {
+  const findCastleAt = (
+    mx: number,
+    my: number,
+    width: number,
+    height: number,
+    isTouch = false
+  ) => {
     let found: EndgameCastleNode | null = null;
-    let bestDist = 19 * Math.min(1.3, Math.sqrt(zoom));
+    let bestDist = isTouch
+      ? Math.max(26, 22 * Math.min(1.3, Math.sqrt(zoomRef.current)))
+      : 19 * Math.min(1.3, Math.sqrt(zoomRef.current));
     for (const c of snapshot.castles) {
       const { x, y } = project(c.block_x, c.block_y, width, height);
       const d = Math.hypot(mx - x, my - y);
@@ -747,27 +771,89 @@ export function CastlesMapClient({
     return found;
   };
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    dragRef.current = {
-      active: true,
-      moved: false,
-      startX: e.clientX,
-      startY: e.clientY,
-      origOx: offset.x,
-      origOy: offset.y,
-    };
-    setIsDragging(true);
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignora
+    }
+    activePointersRef.current.set(e.pointerId, {
+      x: e.clientX,
+      y: e.clientY,
+    });
+
+    if (activePointersRef.current.size === 1) {
+      wasPinchingRef.current = false;
+      pinchRef.current = null;
+      dragRef.current = {
+        active: true,
+        moved: false,
+        startX: e.clientX,
+        startY: e.clientY,
+        origOx: offsetRef.current.x,
+        origOy: offsetRef.current.y,
+      };
+      setIsDragging(true);
+    } else if (activePointersRef.current.size === 2) {
+      const pts = [...activePointersRef.current.values()];
+      const rect = e.currentTarget.getBoundingClientRect();
+      const dist = Math.max(
+        1,
+        Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y)
+      );
+      pinchRef.current = {
+        dist,
+        zoom: zoomRef.current,
+        ox: offsetRef.current.x,
+        oy: offsetRef.current.y,
+        midX: (pts[0]!.x + pts[1]!.x) / 2 - rect.left,
+        midY: (pts[0]!.y + pts[1]!.y) / 2 - rect.top,
+      };
+      dragRef.current.moved = true;
+      wasPinchingRef.current = true;
+      setHovered(null);
+    }
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
 
-    if (dragRef.current.active) {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+      });
+    }
+
+    if (activePointersRef.current.size >= 2 && pinchRef.current) {
+      const pts = [...activePointersRef.current.values()];
+      const curDist = Math.max(
+        1,
+        Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y)
+      );
+      const curMidX = (pts[0]!.x + pts[1]!.x) / 2 - rect.left;
+      const curMidY = (pts[0]!.y + pts[1]!.y) / 2 - rect.top;
+      const p = pinchRef.current;
+      const nextZoom = Math.min(3.5, Math.max(0.65, p.zoom * (curDist / p.dist)));
+      const ratio = nextZoom / p.zoom;
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      setZoom(nextZoom);
+      setOffset({
+        x: curMidX - cx - (p.midX - cx - p.ox) * ratio,
+        y: curMidY - cy - (p.midY - cy - p.oy) * ratio,
+      });
+      return;
+    }
+
+    if (activePointersRef.current.size === 1 && dragRef.current.active) {
       const dx = e.clientX - dragRef.current.startX;
       const dy = e.clientY - dragRef.current.startY;
-      if (Math.hypot(dx, dy) > 4) dragRef.current.moved = true;
+      const threshold = e.pointerType === "touch" ? 8 : 4;
+      if (Math.hypot(dx, dy) > threshold) dragRef.current.moved = true;
       setOffset({
         x: dragRef.current.origOx + dx,
         y: dragRef.current.origOy + dy,
@@ -775,27 +861,61 @@ export function CastlesMapClient({
       return;
     }
 
+    if (e.pointerType !== "mouse") return;
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
-    const found = findCastleAt(mx, my, rect.width, rect.height);
+    const found = findCastleAt(mx, my, rect.width, rect.height, false);
     setHovered(found);
     if (found) setTooltipPos({ x: mx, y: my });
   };
 
-  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const wasMoved = dragRef.current.moved;
-    dragRef.current.active = false;
-    setIsDragging(false);
-    if (wasMoved) return;
+  const handlePointerUpOrCancel = (
+    e: React.PointerEvent<HTMLCanvasElement>,
+    cancelled = false
+  ) => {
+    activePointersRef.current.delete(e.pointerId);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignora
+    }
 
+    if (activePointersRef.current.size === 1) {
+      const [rem] = activePointersRef.current.values();
+      pinchRef.current = null;
+      if (rem) {
+        dragRef.current = {
+          active: true,
+          moved: true,
+          startX: rem.x,
+          startY: rem.y,
+          origOx: offsetRef.current.x,
+          origOy: offsetRef.current.y,
+        };
+      }
+      return;
+    }
+
+    const wasClick =
+      !cancelled && !dragRef.current.moved && !wasPinchingRef.current;
+    dragRef.current.active = false;
+    pinchRef.current = null;
+    wasPinchingRef.current = false;
+    setIsDragging(false);
+
+    if (!wasClick) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
+    const isTouch = e.pointerType !== "mouse";
     const found = findCastleAt(
       e.clientX - rect.left,
       e.clientY - rect.top,
       rect.width,
-      rect.height
+      rect.height,
+      isTouch
     );
     setSelectedCastle(found);
   };
@@ -849,7 +969,7 @@ export function CastlesMapClient({
   }, [factionSummaries]);
 
   const mapBoxClass = isFullscreen
-    ? "fixed inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-[#f2bf43]/40 bg-[#0b0e17] shadow-2xl"
+    ? "fixed inset-2 z-50 flex flex-col overflow-hidden rounded-2xl border border-[#f2bf43]/40 bg-[#0b0e17] shadow-2xl sm:inset-4"
     : "relative flex flex-col overflow-hidden rounded-2xl border border-[#f2bf43]/25 bg-[#0b0e17] shadow-2xl";
 
   return (
@@ -992,28 +1112,66 @@ export function CastlesMapClient({
           </div>
         </div>
 
+        {/* Filtro compacto de Facções no Mobile (< md) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/10 bg-[#101320] px-2.5 py-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setSelectedFaction("")}
+            className={`shrink-0 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+              !selectedFaction
+                ? "border-[#f2bf43] bg-[#f2bf43]/20 text-[#f2bf43]"
+                : "border-white/10 bg-[#181c2e] text-[#a9a9b8]"
+            }`}
+          >
+            Todas
+          </button>
+          {factionSummaries.map((f) => {
+            const style = getFactionStyle(f.faction);
+            const active = selectedFaction === f.faction;
+            return (
+              <button
+                key={f.faction}
+                type="button"
+                onClick={() => setSelectedFaction(active ? "" : f.faction)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  active
+                    ? style.badge
+                    : "border-white/10 bg-[#181c2e] text-[#ceced6]"
+                }`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: style.hex }}
+                />
+                {style.labelPt} ({f.castlesCount})
+              </button>
+            );
+          })}
+        </div>
+
         {/* Canvas + HUDs flutuantes */}
         <div
           ref={containerRef}
-          className={`relative ${isFullscreen ? "flex-1" : "h-[540px]"} w-full overscroll-contain`}
+          className={`relative ${isFullscreen ? "flex-1" : "h-[56dvh] min-h-[360px] lg:h-[540px]"} w-full touch-none overscroll-contain`}
         >
           <canvas
             ref={canvasRef}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={() => {
-              dragRef.current.active = false;
-              setIsDragging(false);
-              setHovered(null);
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={(e) => handlePointerUpOrCancel(e, false)}
+            onPointerCancel={(e) => handlePointerUpOrCancel(e, true)}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse" && !dragRef.current.active) {
+                setHovered(null);
+              }
             }}
-            className={
+            className={`block touch-none select-none ${
               isDragging
                 ? "cursor-grabbing"
                 : hovered
                   ? "cursor-pointer"
                   : "cursor-grab"
-            }
+            }`}
           />
 
           {/* HUD Superior Esquerdo — Placar de Facções (estilo exalted.gg) */}

@@ -417,11 +417,11 @@ export function BuildOverviewStats({
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-white/10 bg-[#141422] p-1">
+          <div className="flex w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-[#141422] p-1 sm:inline-flex sm:w-auto sm:overflow-visible">
             <button
               type="button"
               onClick={() => setSourceTab("gear")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 sourceTab === "gear"
                   ? "bg-[#f2bf43] text-[#12121f]"
                   : "text-[#ceced6] hover:text-white"
@@ -433,7 +433,7 @@ export function BuildOverviewStats({
             <button
               type="button"
               onClick={() => setSourceTab("gems")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 sourceTab === "gems"
                   ? "bg-[#f2bf43] text-[#12121f]"
                   : "text-[#ceced6] hover:text-white"
@@ -445,7 +445,7 @@ export function BuildOverviewStats({
             <button
               type="button"
               onClick={() => setSourceTab("class")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                 sourceTab === "class"
                   ? "bg-[#f2bf43] text-[#12121f]"
                   : "text-[#ceced6] hover:text-white"

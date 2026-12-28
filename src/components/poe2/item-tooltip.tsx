@@ -132,11 +132,11 @@ export function ItemTooltipCard({
     >
       {/* Cabeçalho estilo tooltip in-game PoE 2 */}
       <div
-        className={`relative flex items-center justify-between gap-2.5 border-b bg-gradient-to-b ${headerGrad} px-3.5 py-2.5`}
+        className={`relative flex flex-col gap-2 border-b bg-gradient-to-b ${headerGrad} px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2.5 sm:px-3.5`}
       >
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
           <div
-            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-md border ${style.border} bg-[#09090f]/90 p-1.5 shadow-inner`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border ${style.border} bg-[#09090f]/90 p-1 shadow-inner sm:h-14 sm:w-14 sm:p-1.5`}
           >
             <GameAssetImage
               urls={iconUrls}
@@ -146,10 +146,10 @@ export function ItemTooltipCard({
             />
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <p
-                className={`truncate font-display text-sm font-bold tracking-wide ${style.text}`}
+                className={`break-words font-display text-sm font-bold leading-snug tracking-wide sm:truncate ${style.text}`}
                 title={namePt}
               >
                 {namePt}
@@ -168,7 +168,7 @@ export function ItemTooltipCard({
               )}
             </div>
             <p
-              className="truncate font-mono text-[11px] text-[#d6d3cb]/85"
+              className="break-words font-mono text-[11px] text-[#d6d3cb]/85 sm:truncate"
               title={`(${englishLabel})`}
             >
               ({englishLabel})
@@ -189,7 +189,7 @@ export function ItemTooltipCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-white/10 pt-2 sm:border-t-0 sm:pt-0 sm:gap-1">
           <button
             type="button"
             onClick={handleCopyTradeName}

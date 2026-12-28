@@ -213,6 +213,24 @@ export function SkillsPlannerPanel({
     text: string;
   } | null>(null);
   const [showIssuesList, setShowIssuesList] = useState(true);
+  const [mobileView, setMobileView] = useState<"skills" | "catalog">("skills");
+  const [socketingTarget, setSocketingTarget] = useState<{
+    groupId: string;
+    slotIndex: number | null;
+  } | null>(null);
+
+  const startSocketing = (groupId: string, slotIndex: number | null = null) => {
+    setSelectedGroupId(groupId);
+    setSocketingTarget({ groupId, slotIndex });
+    setCatalogKind("support");
+    setMobileView("catalog");
+  };
+
+  const cancelSocketing = () => {
+    setSocketingTarget(null);
+    setMobileView("skills");
+    setCatalogKind("gem");
+  };
 
   // Estado dos filtros do catálogo de Gemas & Suportes
   const [catalogKind, setCatalogKind] = useState<"gem" | "support">("gem");
@@ -630,7 +648,7 @@ export function SkillsPlannerPanel({
     Boolean(searchInput.trim());
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4 overflow-x-clip">
       {/* Cabeçalho + Painel de Integridade PoE 2 */}
       <div className="rounded-xl border border-white/10 bg-[#1b1b2b] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -800,29 +818,68 @@ export function SkillsPlannerPanel({
         </div>
       )}
 
+      {/* Alternador Mobile (< lg) entre Minhas Habilidades e Catálogo — evita rolar 2000px para engastar suportes */}
+      <div
+        role="tablist"
+        aria-label="Alternar entre suas habilidades e o catálogo"
+        className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/10 bg-[#141422] p-1 lg:hidden"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileView === "skills"}
+          onClick={() => setMobileView("skills")}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
+            mobileView === "skills"
+              ? "bg-[#343449] text-[#f2bf43] shadow-sm"
+              : "text-[#a9a9b8] hover:text-white"
+          }`}
+        >
+          <Flame className="h-3.5 w-3.5" />
+          Minhas Skills ({groups.length}/{MAX_SKILL_GROUPS_POE2})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileView === "catalog"}
+          onClick={() => setMobileView("catalog")}
+          className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition ${
+            mobileView === "catalog"
+              ? "bg-[#f2bf43] text-[#12121f] shadow-sm"
+              : "text-[#a9a9b8] hover:text-white"
+          }`}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Catálogo ({catalogKind === "gem" ? "Ativas" : "Suportes"})
+        </button>
+      </div>
+
       {/* Layout Principal em 2 Colunas: Esquerda (Suas Habilidades) | Direita (Catálogo com Filtros) */}
-      <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.15fr_1fr]">
         {/* COLUNA ESQUERDA: Habilidades Ativas & Engastes de Suporte da Build */}
         <section
           aria-label="Habilidades configuradas na build"
-          className="space-y-3"
+          className={`min-w-0 space-y-3 ${mobileView === "skills" ? "block" : "hidden lg:block"}`}
         >
           {groups.length === 0 ? (
-            <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#151523] p-8 text-center">
+            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#151523] p-6 text-center sm:min-h-[360px] sm:p-8">
               <Flame className="mb-3 h-10 w-10 text-[#f2bf43]/60" />
               <p className="font-display text-base font-bold text-white">
                 Nenhuma gema cadastrada nesta build ainda
               </p>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-[#a9a9b8]">
-                Selecione suas <strong>Gemas Ativas</strong> no catálogo ao lado
-                (ou importe um arquivo <code>.build</code>) e depois clique em
+                Selecione suas <strong>Gemas Ativas</strong> no catálogo
+                (ou importe um arquivo <code>.build</code>) e depois toque em
                 qualquer espaço livre de suporte para engastar até 5 Gemas de
                 Suporte por habilidade.
               </p>
               <button
                 type="button"
-                onClick={() => setCatalogKind("gem")}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#f2bf43] px-4 py-2 text-xs font-bold text-[#12121f] transition hover:bg-[#f7cd63]"
+                onClick={() => {
+                  setCatalogKind("gem");
+                  setMobileView("catalog");
+                }}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#f2bf43] px-4 py-2.5 text-xs font-bold text-[#12121f] transition hover:bg-[#f7cd63]"
               >
                 <Plus className="h-4 w-4" />
                 Explorar Gemas Ativas no Catálogo
@@ -859,24 +916,30 @@ export function SkillsPlannerPanel({
                 ),
               }));
 
+              const isSocketingThisGroup =
+                socketingTarget?.groupId === group.id;
+
               return (
                 <div
                   key={group.id}
-                  className={`rounded-xl border p-4 transition ${
+                  onClick={() => setSelectedGroupId(group.id)}
+                  className={`cursor-pointer rounded-xl border p-4 transition-all duration-150 ${
                     hasGroupError
-                      ? "border-rose-500/50 bg-[#1c1320]"
+                      ? isSelected
+                        ? "border-rose-400 bg-[#221526] ring-2 ring-[#f2bf43]/55 shadow-[0_0_22px_rgba(242,191,67,0.14)]"
+                        : "border-rose-500/50 bg-[#1c1320] hover:border-rose-400/80 hover:bg-[#221526]"
                       : isSelected
-                        ? "border-[#f2bf43] bg-[#19192b] shadow-lg shadow-[#f2bf43]/5"
-                        : "border-white/10 bg-[#151524] hover:border-white/25"
+                        ? "border-[#f2bf43] bg-gradient-to-br from-[#231f37] via-[#1b1b30] to-[#151526] ring-2 ring-[#f2bf43]/55 shadow-[0_0_24px_rgba(242,191,67,0.16)]"
+                        : "border-white/10 bg-[#151524] hover:border-[#f2bf43]/55 hover:bg-[#1c1c31] hover:shadow-md hover:shadow-black/30"
                   }`}
                 >
                   {/* Cabeçalho da Gema Ativa */}
                   <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3">
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setSelectedGroupId(group.id);
-                        setCatalogKind("support");
                       }}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
@@ -915,8 +978,8 @@ export function SkillsPlannerPanel({
                             </span>
                           )}
                           {isSelected && (
-                            <span className="rounded-full bg-[#f2bf43]/20 px-2 py-0.5 text-[9px] font-bold text-[#f2bf43]">
-                              Alvo de Suportes
+                            <span className="rounded-full border border-[#f2bf43]/50 bg-[#f2bf43]/20 px-2 py-0.5 text-[9px] font-bold text-[#f2bf43]">
+                              Selecionada • Alvo de Suportes
                             </span>
                           )}
                         </div>
@@ -930,7 +993,10 @@ export function SkillsPlannerPanel({
                     </button>
 
                     {/* Controles da Habilidade */}
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="flex shrink-0 items-center gap-1.5 sm:gap-1"
+                    >
                       <input
                         type="text"
                         value={group.levelRange ?? ""}
@@ -940,45 +1006,45 @@ export function SkillsPlannerPanel({
                         placeholder="Nv. 1-100"
                         aria-label={`Faixa de nível para ${activeMeta?.namePt || group.activeNamePt}`}
                         title="Faixa de nível opcional (ex.: 1-100 ou 14-60)"
-                        className="w-20 rounded border border-white/10 bg-[#10101c] px-2 py-1 text-[10px] text-[#ceced6] placeholder-[#64748b] focus:border-[#f2bf43] focus:outline-none"
+                        className="w-20 rounded border border-white/10 bg-[#10101c] px-2 py-1.5 text-[11px] text-[#ceced6] placeholder-[#64748b] focus:border-[#f2bf43] focus:outline-none sm:py-1 sm:text-[10px]"
                       />
                       <button
                         type="button"
                         disabled={gIdx === 0}
                         onClick={() => handleMoveGroup(gIdx, -1)}
                         title="Mover para cima"
-                        className="rounded border border-white/10 bg-[#1b1b2b] p-1 text-[#ceced6] hover:text-white disabled:opacity-30"
+                        className="rounded border border-white/10 bg-[#1b1b2b] p-2 text-[#ceced6] hover:text-white disabled:opacity-30 sm:p-1"
                       >
-                        <ArrowUp className="h-3 w-3" />
+                        <ArrowUp className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                       </button>
                       <button
                         type="button"
                         disabled={gIdx === groups.length - 1}
                         onClick={() => handleMoveGroup(gIdx, 1)}
                         title="Mover para baixo"
-                        className="rounded border border-white/10 bg-[#1b1b2b] p-1 text-[#ceced6] hover:text-white disabled:opacity-30"
+                        className="rounded border border-white/10 bg-[#1b1b2b] p-2 text-[#ceced6] hover:text-white disabled:opacity-30 sm:p-1"
                       >
-                        <ArrowDown className="h-3 w-3" />
+                        <ArrowDown className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleCopy(group.activeNameEn)}
                         title="Copiar nome oficial EN"
-                        className="rounded border border-white/10 bg-[#1b1b2b] p-1 text-[#ceced6] hover:border-[#f2bf43]/50 hover:text-[#f2bf43]"
+                        className="rounded border border-white/10 bg-[#1b1b2b] p-2 text-[#ceced6] hover:border-[#f2bf43]/50 hover:text-[#f2bf43] sm:p-1"
                       >
                         {copiedGem === group.activeNameEn ? (
-                          <Check className="h-3 w-3 text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-emerald-400 sm:h-3 sm:w-3" />
                         ) : (
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                         )}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRemoveGroup(group.id)}
                         title="Remover habilidade"
-                        className="rounded border border-rose-500/25 bg-rose-500/10 p-1 text-rose-300 hover:bg-rose-500/25"
+                        className="rounded border border-rose-500/25 bg-rose-500/10 p-2 text-rose-300 hover:bg-rose-500/25 sm:p-1"
                       >
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                       </button>
                     </div>
                   </div>
@@ -1018,21 +1084,37 @@ export function SkillsPlannerPanel({
 
                   {/* Engastes de Suporte (5 slots oficiais PoE 2) */}
                   <div className="mt-3">
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#a9a9b8]">
                         Engastes de Suporte ({group.supports.length}/
                         {MAX_SUPPORTS_PER_SKILL_POE2})
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedGroupId(group.id);
-                          setCatalogKind("support");
-                        }}
-                        className="text-[11px] font-semibold text-[#f2bf43] hover:underline"
-                      >
-                        + Escolher suporte no catálogo
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {isSocketingThisGroup ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              cancelSocketing();
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md border border-rose-400/45 bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/30"
+                          >
+                            <X className="h-3 w-3" />
+                            Cancelar engaste
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              startSocketing(group.id, null);
+                            }}
+                            className="text-[11px] font-semibold text-[#f2bf43] hover:underline"
+                          >
+                            + Escolher suporte no catálogo
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid gap-1.5 sm:grid-cols-2">
@@ -1109,20 +1191,42 @@ export function SkillsPlannerPanel({
                       })}
 
                       {/* Slots livres clicáveis até completar 5 */}
-                      {Array.from({ length: emptySlotsCount }).map((_, idx) => (
-                        <button
-                          key={`empty-${group.id}-${idx}`}
-                          type="button"
-                          onClick={() => {
-                            setSelectedGroupId(group.id);
-                            setCatalogKind("support");
-                          }}
-                          className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/10 bg-[#10101c]/50 px-2.5 py-2 text-[11px] text-[#7f7f94] transition hover:border-[#f2bf43]/45 hover:bg-[#f2bf43]/5 hover:text-[#f2bf43]"
-                        >
-                          <Plus className="h-3 w-3" />
-                          Engaste livre
-                        </button>
-                      ))}
+                      {Array.from({ length: emptySlotsCount }).map((_, idx) => {
+                        const isActiveSlot =
+                          isSocketingThisGroup &&
+                          socketingTarget?.slotIndex === idx;
+                        return (
+                          <button
+                            key={`empty-${group.id}-${idx}`}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isActiveSlot) {
+                                cancelSocketing();
+                              } else {
+                                startSocketing(group.id, idx);
+                              }
+                            }}
+                            className={`flex items-center justify-center gap-1.5 rounded-lg border border-dashed px-2.5 py-2.5 text-[11px] font-medium transition sm:py-2 ${
+                              isActiveSlot
+                                ? "border-[#f2bf43] bg-[#f2bf43]/15 text-[#f2bf43]"
+                                : "border-white/10 bg-[#10101c]/50 text-[#7f7f94] hover:border-[#f2bf43]/55 hover:bg-[#f2bf43]/10 hover:text-[#f2bf43]"
+                            }`}
+                          >
+                            {isActiveSlot ? (
+                              <>
+                                <X className="h-3 w-3" />
+                                Cancelar engaste
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="h-3 w-3" />
+                                Engaste livre
+                              </>
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -1167,7 +1271,9 @@ export function SkillsPlannerPanel({
         {/* COLUNA DIREITA: Catálogo Interativo de Gemas & Suportes com Filtros */}
         <aside
           aria-label="Catálogo de Gemas e Suportes"
-          className="h-fit space-y-3 rounded-xl border border-white/10 bg-[#181828] p-4"
+          className={`h-fit min-w-0 space-y-3 rounded-xl border border-white/10 bg-[#181828] p-3.5 sm:p-4 ${
+            mobileView === "catalog" ? "block" : "hidden lg:block"
+          }`}
         >
           {/* Abas do Catálogo: Gemas Ativas vs Gemas de Suporte */}
           <div
@@ -1223,22 +1329,44 @@ export function SkillsPlannerPanel({
 
           {/* Contexto do Alvo quando na aba de Suportes */}
           {catalogKind === "support" && (
-            <div className="rounded-lg border border-[#f2bf43]/30 bg-[#f2bf43]/10 px-3 py-2 text-[11px] text-[#fde68a]">
-              {selectedGroup ? (
-                <span>
-                  Engastando em:{" "}
-                  <strong className="text-white">
-                    {selectedGroup.activeNamePt}
-                  </strong>{" "}
-                  ({selectedGroup.supports.length}/{MAX_SUPPORTS_PER_SKILL_POE2}
-                  )
-                </span>
-              ) : (
-                <span>
-                  Adicione uma <strong>Gema Ativa</strong> primeiro para poder
-                  engastar suportes.
-                </span>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#f2bf43]/35 bg-[#f2bf43]/10 px-3 py-2 text-[11px] text-[#fde68a]">
+              <div className="min-w-0 flex-1">
+                {selectedGroup ? (
+                  <span>
+                    Engastando em:{" "}
+                    <strong className="text-white">
+                      {selectedGroup.activeNamePt}
+                    </strong>{" "}
+                    ({selectedGroup.supports.length}/
+                    {MAX_SUPPORTS_PER_SKILL_POE2})
+                  </span>
+                ) : (
+                  <span>
+                    Adicione uma <strong>Gema Ativa</strong> primeiro para poder
+                    engastar suportes.
+                  </span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={cancelSocketing}
+                  className="inline-flex items-center gap-1 rounded-md border border-rose-400/45 bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-200 transition hover:bg-rose-500/30"
+                >
+                  <X className="h-3 w-3" />
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSocketingTarget(null);
+                    setMobileView("skills");
+                  }}
+                  className="rounded-md border border-[#f2bf43]/45 bg-[#12121f] px-2.5 py-1 text-[11px] font-bold text-[#f2bf43] lg:hidden"
+                >
+                  Concluir
+                </button>
+              </div>
             </div>
           )}
 
@@ -1322,7 +1450,7 @@ export function SkillsPlannerPanel({
                   setLimit(36);
                 }}
                 aria-label="Filtrar por tag de habilidade"
-                className="rounded-lg border border-white/10 bg-[#19192b] px-2.5 py-1.5 text-[11px] text-white focus:border-[#f2bf43] focus:outline-none"
+                className="w-full min-w-0 truncate rounded-lg border border-white/10 bg-[#19192b] px-2.5 py-1.5 text-[11px] text-white focus:border-[#f2bf43] focus:outline-none"
               >
                 <option value="">Todas as Tags</option>
                 {(catalogData?.availableTags ?? Object.keys(TAG_LABELS_PT)).map(
@@ -1343,7 +1471,7 @@ export function SkillsPlannerPanel({
                   setLimit(36);
                 }}
                 aria-label="Filtrar por novidades do Patch 1.0.1"
-                className="rounded-lg border border-white/10 bg-[#19192b] px-2.5 py-1.5 text-[11px] text-white focus:border-[#f2bf43] focus:outline-none"
+                className="w-full min-w-0 truncate rounded-lg border border-white/10 bg-[#19192b] px-2.5 py-1.5 text-[11px] text-white focus:border-[#f2bf43] focus:outline-none"
               >
                 <option value="all">Patch: Todos</option>
                 <option value="new">
@@ -1375,8 +1503,8 @@ export function SkillsPlannerPanel({
             </div>
           </div>
 
-          {/* Lista de Gemas do Catálogo */}
-          <div className="max-h-[520px] space-y-2 overflow-y-auto pr-1">
+          {/* Lista de Gemas do Catálogo (sem scroll duplo no mobile) */}
+          <div className="space-y-2 lg:max-h-[520px] lg:overflow-y-auto lg:pr-1">
             {loadingCatalog && !catalogData ? (
               <p className="py-8 text-center text-xs text-[#a9a9b8]">
                 Carregando catálogo oficial de gemas...

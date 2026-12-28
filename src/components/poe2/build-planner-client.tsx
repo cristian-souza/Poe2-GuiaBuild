@@ -1570,7 +1570,7 @@ export function BuildPlannerClient({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 max-w-full space-y-3">
       {/* BARRA GLOBAL DO PLANEJADOR: Abas (Árvore | Gemas | Equipamentos) + Salvar/Atualizar no Perfil + Baixar/Importar .build */}
       <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#181827] p-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <div

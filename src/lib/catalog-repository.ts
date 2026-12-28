@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
 import { ilike, or } from "drizzle-orm";
 import { db, isDatabaseConfigured } from "@/db";
 import { gameEntitiesDb } from "@/db/schema";
@@ -121,11 +120,56 @@ const fetchCatalogFromDbUncached = async (): Promise<CatalogRepositoryResult> =>
   };
 };
 
-const getCatalogCached = unstable_cache(
-  fetchCatalogFromDbUncached,
-  ["poe2-catalog-entities-v1"],
-  { revalidate: 300, tags: ["catalog"] }
-);
+const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface InMemoryCatalogCache {
+  data: CatalogRepositoryResult | null;
+  expiresAt: number;
+  inFlight: Promise<CatalogRepositoryResult> | null;
+}
+
+const globalForCatalog = globalThis as unknown as {
+  __poe2CatalogCache?: InMemoryCatalogCache;
+};
+
+function getMemoryCache(): InMemoryCatalogCache {
+  if (!globalForCatalog.__poe2CatalogCache) {
+    globalForCatalog.__poe2CatalogCache = {
+      data: null,
+      expiresAt: 0,
+      inFlight: null,
+    };
+  }
+  return globalForCatalog.__poe2CatalogCache;
+}
+
+/**
+ * Cache em memória com TTL (5 min) e deduplicação de chamadas concorrentes.
+ * Substitui `unstable_cache` do Next.js, cujo limite rígido de 2MB rejeitava
+ * o catálogo completo (~2,96MB) gerando unhandledRejection.
+ */
+async function getCatalogCached(): Promise<CatalogRepositoryResult> {
+  const store = getMemoryCache();
+  const now = Date.now();
+
+  if (store.data && now < store.expiresAt) {
+    return store.data;
+  }
+
+  if (!store.inFlight) {
+    store.inFlight = fetchCatalogFromDbUncached()
+      .then((result) => {
+        store.data = result;
+        store.expiresAt = Date.now() + CATALOG_CACHE_TTL_MS;
+        return result;
+      })
+      .finally(() => {
+        store.inFlight = null;
+      });
+  }
+
+  return store.inFlight;
+}
 
 export const getCatalogEntities = cache(
   async (): Promise<CatalogRepositoryResult> => {

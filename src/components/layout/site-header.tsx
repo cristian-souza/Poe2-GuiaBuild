@@ -74,8 +74,8 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#232333]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-4 xl:gap-5">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4 xl:gap-5">
           <Link
             href="/"
             aria-label="PoE2 GuiaBuild — Página inicial"
@@ -87,7 +87,7 @@ export async function SiteHeader() {
           <HeaderNav items={NAV_ITEMS} variant="desktop" />
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <CommandSearch />
 
           {isLoggedIn && headerUser ? (

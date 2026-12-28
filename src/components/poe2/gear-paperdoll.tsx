@@ -450,18 +450,27 @@ export function GearPaperdoll({
   return (
     <div className="space-y-4">
       {/* Barra superior de Dica + Alternador de Visualização */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1b1b2b] px-4 py-3 text-xs text-[#ceced6]">
-        <p className="min-w-0 flex-1">
-          <strong className="text-[#f2bf43]">Inventário PoE 2:</strong> Passe o
-          mouse ou clique em qualquer equipamento para inspecionar os atributos
-          e copiar o nome em inglês (
-          <span className="rounded border border-white/15 bg-[#232333] px-1.5 py-0.5 font-mono text-[11px]">
-            Trade EN
+      <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-[#1b1b2b] px-3.5 py-3 text-xs text-[#ceced6] md:flex-row md:items-center md:justify-between md:px-4">
+        <p className="min-w-0 leading-relaxed md:flex-1">
+          <strong className="text-[#f2bf43]">Inventário PoE 2:</strong>{" "}
+          <span className="md:hidden">
+            Toque em qualquer equipamento para ver os atributos e copiar o nome em inglês (
+            <span className="rounded border border-white/15 bg-[#232333] px-1.5 py-0.5 font-mono text-[11px]">
+              Trade EN
+            </span>
+            ).
           </span>
-          ) para o mercado oficial.
+          <span className="hidden md:inline">
+            Passe o mouse ou clique em qualquer equipamento para inspecionar os
+            atributos e copiar o nome em inglês (
+            <span className="rounded border border-white/15 bg-[#232333] px-1.5 py-0.5 font-mono text-[11px]">
+              Trade EN
+            </span>
+            ) para o mercado oficial.
+          </span>
         </p>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 md:justify-end">
           <button
             type="button"
             onClick={handleCopyAllTradeNames}
@@ -543,20 +552,19 @@ export function GearPaperdoll({
               className="pointer-events-none absolute bottom-2.5 right-2.5 h-3 w-3 border-b-2 border-r-2 border-[#c8a355]/70"
             />
 
-            {/* Grid 5 colunas fiel à tela oficial do PoE 2 (com rolagem horizontal segura em telas < 460px) */}
-            <div className="relative z-10 -mx-1 overflow-x-auto px-1 pb-1">
-              <div className="mx-auto min-w-[460px] max-w-[660px]">
-                <div className="grid grid-cols-[1.2fr_0.9fr_1.45fr_0.9fr_1.2fr] items-start gap-2 sm:gap-3">
+            {/* Grid 5 colunas fiel à tela oficial do PoE 2 — fluido sem cortes no mobile */}
+            <div className="relative z-10 mx-auto max-w-[660px]">
+              <div className="grid grid-cols-[1.12fr_0.82fr_1.38fr_0.82fr_1.12fr] items-start gap-1.5 sm:gap-3">
                 {/* COLUNA 1: ARMA PRINCIPAL (com abas I / II) */}
-                <div className="flex flex-col items-stretch pt-1">
-                  <div className="mx-auto mb-[-1px] flex z-20">
+                <div className="flex min-w-0 flex-col items-stretch pt-1">
+                  <div className="z-20 mx-auto mb-[-1px] flex">
                     <button
                       type="button"
                       onClick={() => {
                         setWeaponSet(1);
                         setSelectedSlotId("weapon");
                       }}
-                      className={`border border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
+                      className={`border border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
                         weaponSet === 1
                           ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
                           : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
@@ -570,7 +578,7 @@ export function GearPaperdoll({
                         setWeaponSet(2);
                         setSelectedSlotId("weapon2");
                       }}
-                      className={`border border-l-0 border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
+                      className={`border border-l-0 border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
                         weaponSet === 2
                           ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
                           : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
@@ -585,21 +593,21 @@ export function GearPaperdoll({
                     selected={selectedSlotId === activeWeaponSlot}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-[210px] sm:h-[268px] w-full"
-                    imagePadding="p-2.5 sm:p-3"
+                    className="aspect-[1/2.2] w-full sm:aspect-auto sm:h-[268px]"
+                    imagePadding="p-1.5 sm:p-3"
                   />
                 </div>
 
                 {/* COLUNA 2: ANEL ESQUERDO -> LUVAS -> FRASCO DE VIDA */}
-                <div className="flex flex-col items-center gap-2.5 sm:gap-3 pt-[128px] sm:pt-[164px]">
+                <div className="flex min-w-0 flex-col items-center gap-2 pt-[74px] sm:gap-3 sm:pt-[164px]">
                   <PaperdollSlotBox
                     slotId="ring1"
                     item={slotMap.ring1}
                     selected={selectedSlotId === "ring1"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-12 w-12 sm:h-16 sm:w-16"
-                    imagePadding="p-1.5"
+                    className="h-10 w-10 sm:h-16 sm:w-16"
+                    imagePadding="p-1 sm:p-1.5"
                     compactLabel
                   />
                   <PaperdollSlotBox
@@ -608,8 +616,8 @@ export function GearPaperdoll({
                     selected={selectedSlotId === "gloves"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="mt-1 h-[84px] w-full sm:h-[110px]"
-                    imagePadding="p-2"
+                    className="mt-0.5 aspect-square w-full sm:mt-1 sm:aspect-auto sm:h-[110px]"
+                    imagePadding="p-1 sm:p-2"
                   />
                   <PaperdollSlotBox
                     slotId="lifeFlask"
@@ -617,23 +625,23 @@ export function GearPaperdoll({
                     selected={selectedSlotId === "lifeFlask"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-[84px] w-12 sm:h-[106px] sm:w-[62px]"
-                    imagePadding="p-1.5"
+                    className="aspect-[1/1.75] w-9 sm:aspect-auto sm:h-[106px] sm:w-[62px]"
+                    imagePadding="p-1 sm:p-1.5"
                     compactLabel
                     flaskTint="life"
                   />
                 </div>
 
                 {/* COLUNA 3 (CENTRO): ELMO -> ARMADURA -> CINTO -> 3 CHARMS */}
-                <div className="flex flex-col items-center gap-2.5 sm:gap-3">
+                <div className="flex min-w-0 flex-col items-center gap-2 sm:gap-3">
                   <PaperdollSlotBox
                     slotId="helmet"
                     item={slotMap.helmet}
                     selected={selectedSlotId === "helmet"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-[88px] w-[88px] sm:h-[112px] sm:w-[116px]"
-                    imagePadding="p-2"
+                    className="aspect-square w-[82%] max-w-[116px] sm:aspect-auto sm:h-[112px] sm:w-[116px]"
+                    imagePadding="p-1.5 sm:p-2"
                   />
                   <PaperdollSlotBox
                     slotId="body"
@@ -641,8 +649,8 @@ export function GearPaperdoll({
                     selected={selectedSlotId === "body"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-[136px] w-[96px] sm:h-[172px] sm:w-[126px]"
-                    imagePadding="p-2"
+                    className="aspect-[1/1.4] w-[88%] max-w-[126px] sm:aspect-auto sm:h-[172px] sm:w-[126px]"
+                    imagePadding="p-1.5 sm:p-2"
                   />
                   <PaperdollSlotBox
                     slotId="belt"
@@ -650,14 +658,14 @@ export function GearPaperdoll({
                     selected={selectedSlotId === "belt"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-11 w-full sm:h-[52px]"
-                    imagePadding="px-2 py-1"
+                    className="h-9 w-full sm:h-[52px]"
+                    imagePadding="px-1.5 py-1 sm:px-2"
                     compactLabel
                   />
 
                   {/* Caixa de 3 Amuletos (Charms) idêntica à base do inventário PoE 2 */}
-                  <div className="mt-1 w-full">
-                    <div className="grid grid-cols-3 gap-1 border border-[#5c4b30]/85 bg-[#08080c]/95 p-1 shadow-inner">
+                  <div className="mt-0.5 w-full sm:mt-1">
+                    <div className="grid grid-cols-3 gap-0.5 border border-[#5c4b30]/85 bg-[#08080c]/95 p-0.5 shadow-inner sm:gap-1 sm:p-1">
                       {(["charm1", "charm2", "charm3"] as const).map(
                         (charmId) => (
                           <PaperdollSlotBox
@@ -667,29 +675,29 @@ export function GearPaperdoll({
                             selected={selectedSlotId === charmId}
                             onSelect={setSelectedSlotId}
                             onHover={setHoveredSlotId}
-                            className="h-14 sm:h-[64px] w-full"
-                            imagePadding="p-1"
+                            className="h-11 w-full sm:h-[64px]"
+                            imagePadding="p-0.5 sm:p-1"
                             compactLabel
                           />
                         )
                       )}
                     </div>
-                    <p className="mt-1 text-center font-mono text-[9px] uppercase tracking-widest text-[#b5a78f]">
+                    <p className="mt-1 text-center font-mono text-[8px] uppercase tracking-wider text-[#b5a78f] sm:text-[9px] sm:tracking-widest">
                       Amuletos (Charms)
                     </p>
                   </div>
                 </div>
 
                 {/* COLUNA 4: AMULETO -> ANEL DIREITO -> BOTAS -> FRASCO DE MANA */}
-                <div className="flex flex-col items-center gap-2.5 sm:gap-3 pt-[70px] sm:pt-[90px]">
+                <div className="flex min-w-0 flex-col items-center gap-2 pt-[30px] sm:gap-3 sm:pt-[90px]">
                   <PaperdollSlotBox
                     slotId="amulet"
                     item={slotMap.amulet}
                     selected={selectedSlotId === "amulet"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-12 w-12 sm:h-16 sm:w-16"
-                    imagePadding="p-1.5"
+                    className="h-10 w-10 sm:h-16 sm:w-16"
+                    imagePadding="p-1 sm:p-1.5"
                     compactLabel
                   />
                   <PaperdollSlotBox
@@ -698,8 +706,8 @@ export function GearPaperdoll({
                     selected={selectedSlotId === "ring2"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-12 w-12 sm:h-16 sm:w-16"
-                    imagePadding="p-1.5"
+                    className="h-10 w-10 sm:h-16 sm:w-16"
+                    imagePadding="p-1 sm:p-1.5"
                     compactLabel
                   />
                   <PaperdollSlotBox
@@ -708,8 +716,8 @@ export function GearPaperdoll({
                     selected={selectedSlotId === "boots"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="mt-1 h-[84px] w-full sm:h-[110px]"
-                    imagePadding="p-2"
+                    className="mt-0.5 aspect-square w-full sm:mt-1 sm:aspect-auto sm:h-[110px]"
+                    imagePadding="p-1 sm:p-2"
                   />
                   <PaperdollSlotBox
                     slotId="manaFlask"
@@ -717,23 +725,23 @@ export function GearPaperdoll({
                     selected={selectedSlotId === "manaFlask"}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-[84px] w-12 sm:h-[106px] sm:w-[62px]"
-                    imagePadding="p-1.5"
+                    className="aspect-[1/1.75] w-9 sm:aspect-auto sm:h-[106px] sm:w-[62px]"
+                    imagePadding="p-1 sm:p-1.5"
                     compactLabel
                     flaskTint="mana"
                   />
                 </div>
 
                 {/* COLUNA 5: MÃO SECUNDÁRIA / ESCUDO / FOCO (com abas I / II) */}
-                <div className="flex flex-col items-stretch pt-1">
-                  <div className="mx-auto mb-[-1px] flex z-20">
+                <div className="flex min-w-0 flex-col items-stretch pt-1">
+                  <div className="z-20 mx-auto mb-[-1px] flex">
                     <button
                       type="button"
                       onClick={() => {
                         setWeaponSet(1);
                         setSelectedSlotId("offhand");
                       }}
-                      className={`border border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
+                      className={`border border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
                         weaponSet === 1
                           ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
                           : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
@@ -747,7 +755,7 @@ export function GearPaperdoll({
                         setWeaponSet(2);
                         setSelectedSlotId("offhand2");
                       }}
-                      className={`border border-l-0 border-[#6e5a3b] px-3 py-0.5 font-display text-xs font-bold tracking-widest transition ${
+                      className={`border border-l-0 border-[#6e5a3b] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest transition sm:px-3 sm:text-xs ${
                         weaponSet === 2
                           ? "border-b-transparent bg-[#1d1810] text-[#f2bf43]"
                           : "bg-[#0c0c12] text-[#7a7060] hover:text-[#ceced6]"
@@ -763,14 +771,14 @@ export function GearPaperdoll({
                     selected={selectedSlotId === activeOffhandSlot}
                     onSelect={setSelectedSlotId}
                     onHover={setHoveredSlotId}
-                    className="h-[210px] sm:h-[268px] w-full"
-                    imagePadding="p-2.5 sm:p-3"
+                    className="aspect-[1/2.2] w-full sm:aspect-auto sm:h-[268px]"
+                    imagePadding="p-1.5 sm:p-3"
                   />
                 </div>
               </div>
 
               {/* Legenda discreta de raridade na base do painel */}
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-[#6e5a3b]/30 pt-3 text-[10px] uppercase tracking-wider text-[#b5a78f]">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[#6e5a3b]/30 pt-3 text-[10px] uppercase tracking-wider text-[#b5a78f] sm:gap-x-4">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-xs bg-[#af6025]" />
                   Único
@@ -787,7 +795,6 @@ export function GearPaperdoll({
                   <span className="h-2 w-2 rotate-45 border border-[#f2bf43] bg-[#f2bf43]/40" />
                   Com Runa / Engaste
                 </span>
-              </div>
               </div>
             </div>
           </div>

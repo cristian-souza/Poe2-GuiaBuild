@@ -953,8 +953,8 @@ export function ProfileBuildsClient({
           </div>
 
           {builds.length > 0 && (
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <div className="relative min-w-[200px] flex-1">
+            <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="relative w-full min-w-0 flex-1 sm:min-w-[200px]">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94a3b8]"
                   aria-hidden="true"
@@ -965,7 +965,7 @@ export function ProfileBuildsClient({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filtrar por nome, classe ou arquivo..."
                   aria-label="Filtrar builds salvas"
-                  className="w-full rounded-lg border border-white/10 bg-[#171726] py-1.5 pr-3 pl-8 text-xs text-white placeholder-[#64748b] focus:border-[#f2bf43] focus:outline-none"
+                  className="w-full rounded-lg border border-white/10 bg-[#171726] py-2 pr-3 pl-8 text-xs text-white placeholder-[#64748b] focus:border-[#f2bf43] focus:outline-none sm:py-1.5"
                 />
               </div>
               <div className="flex rounded-lg border border-white/10 bg-[#171726] p-0.5 text-[11px]">
@@ -1035,10 +1035,10 @@ export function ProfileBuildsClient({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-xl border border-white/10 bg-[#1b1b2b] p-4 transition hover:border-[#f2bf43]/40"
+                    className="rounded-xl border border-white/10 bg-[#1b1b2b] p-3.5 transition hover:border-[#f2bf43]/40 sm:p-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                      <div className="w-full min-w-0 lg:flex-1">
                         {isEditing ? (
                           <div className="flex items-center gap-1.5">
                             <input
@@ -1066,7 +1066,7 @@ export function ProfileBuildsClient({
                           </div>
                         ) : (
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-display text-base font-bold text-white">
+                            <h3 className="break-words font-display text-base font-bold text-white">
                               {item.name}
                             </h3>
                             {isProgression ? (
@@ -1089,8 +1089,8 @@ export function ProfileBuildsClient({
                           </div>
                         )}
 
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[#a9a9b8]">
-                          <span className="rounded bg-white/5 px-2 py-0.5 font-mono text-[#f2bf43]">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[11px] text-[#a9a9b8]">
+                          <span className="max-w-full break-all rounded bg-white/5 px-2 py-0.5 font-mono text-[#f2bf43]">
                             {item.fileName}
                           </span>
                           <span>
