@@ -105,12 +105,12 @@ export default async function BuildPlannerPage({
 
   return (
     <div className="mx-auto max-w-[1720px] space-y-2.5">
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-gradient-to-r from-[#232333] via-[#1c1c2c] to-[#131320] px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-gradient-to-r from-[#232333] via-[#1c1c2c] to-[#131320] px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded border border-[#f2bf43]/40 bg-[#f2bf43]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#f2bf43]">
             Patch 1.0.1 • Árvore Oficial GGG
           </span>
-          <h1 className="font-display text-base font-extrabold text-white sm:text-lg">
+          <h1 className="font-display text-sm font-extrabold text-white sm:text-lg">
             Planejador de Builds — Árvore Passiva &amp; Equipamentos
           </h1>
           {savedBuild && (

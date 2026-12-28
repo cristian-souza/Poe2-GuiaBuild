@@ -25,6 +25,11 @@ import {
   Download,
   Save,
   Lock,
+  SlidersHorizontal,
+  X,
+  BarChart3,
+  Plus,
+  Minus,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -527,9 +532,26 @@ export function PassiveTreeViewer({
 
   const [isDragging, setIsDragging] = useState(false);
   const dragStartRef = useRef({ x: 0, y: 0, ox: 0, oy: 0, moved: false });
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map()
+  );
+  const pinchStateRef = useRef<{
+    dist: number;
+    zoom: number;
+    offsetX: number;
+    offsetY: number;
+    midX: number;
+    midY: number;
+  } | null>(null);
+  const wasPinchingRef = useRef(false);
+  const initialZoomAppliedRef = useRef(false);
 
   const [hoveredNode, setHoveredNode] = useState<EnrichedTreeNode | null>(null);
+  const [selectedTouchNode, setSelectedTouchNode] =
+    useState<EnrichedTreeNode | null>(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+  const [mobileStatsOpen, setMobileStatsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [showOriginalEn, setShowOriginalEn] = useState(false);
   const [showAllocatedRoute, setShowAllocatedRoute] = useState(true);
@@ -554,6 +576,8 @@ export function PassiveTreeViewer({
     setSavedBuildId(initialSavedBuildId);
     setBuildFileName(initialBuildName);
     setAttrPickerNode(null);
+    setSelectedTouchNode(null);
+    setSelectedTouchRimBonus(null);
     setCustomAllocated(null);
   }, [
     classId,
@@ -568,7 +592,10 @@ export function PassiveTreeViewer({
 
   // Trava scroll da página principal em tela cheia + tecla ESC para sair
   useEffect(() => {
-    if (!isExpanded) return;
+    if (!isExpanded) {
+      setMobileStatsOpen(false);
+      return;
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
@@ -585,7 +612,19 @@ export function PassiveTreeViewer({
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setViewportTick((v) => v + 1));
+    const ro = new ResizeObserver(() => {
+      setViewportTick((v) => v + 1);
+      if (!initialZoomAppliedRef.current && el.clientWidth > 0) {
+        initialZoomAppliedRef.current = true;
+        if (el.clientWidth < 640) {
+          const mobileZoom = Math.min(
+            0.12,
+            Math.max(0.075, el.clientWidth / 4200)
+          );
+          setZoom(mobileZoom);
+        }
+      }
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -757,6 +796,9 @@ export function PassiveTreeViewer({
   }, []);
 
   const [hoveredRimBonus, setHoveredRimBonus] = useState<
+    (typeof rimBonusNodes)[number] | null
+  >(null);
+  const [selectedTouchRimBonus, setSelectedTouchRimBonus] = useState<
     (typeof rimBonusNodes)[number] | null
   >(null);
 
@@ -954,18 +996,20 @@ export function PassiveTreeViewer({
     return nextSet;
   }, [allocatedSet, adjacency, nodeMap]);
 
-  // Preview dinâmico da menor rota ao passar o mouse sobre qualquer habilidade não alocada (no modo Editor)
+  const activeInspectNode = hoveredNode ?? selectedTouchNode;
+
+  // Preview dinâmico da menor rota ao passar o mouse (desktop) ou selecionar um nó (mobile)
   const previewPath = useMemo(() => {
-    if (!isEditMode || !hoveredNode) return [];
-    if (allocatedSet.has(hoveredNode.id)) return [];
-    if (hoveredNode.type === "start") return [];
+    if (!isEditMode || !activeInspectNode) return [];
+    if (allocatedSet.has(activeInspectNode.id)) return [];
+    if (activeInspectNode.type === "start") return [];
     return findShortestPathToTarget(
-      hoveredNode.id,
+      activeInspectNode.id,
       allocatedSet,
       adjacency,
       nodeMap
     );
-  }, [isEditMode, hoveredNode, allocatedSet, adjacency, nodeMap]);
+  }, [isEditMode, activeInspectNode, allocatedSet, adjacency, nodeMap]);
 
   const previewSet = useMemo(() => new Set(previewPath), [previewPath]);
 
@@ -1060,16 +1104,16 @@ export function PassiveTreeViewer({
     showOriginalEn,
   ]);
 
-  // Prévia ao vivo de Ganho e Perda ao passar o mouse em um nó no Modo Edição
+  // Prévia ao vivo de Ganho e Perda ao passar o mouse (desktop) ou selecionar um nó (mobile) no Modo Edição
   const hoverDelta = useMemo(() => {
-    if (!isEditMode || !hoveredNode || hoveredNode.type === "start") {
+    if (!isEditMode || !activeInspectNode || activeInspectNode.type === "start") {
       return null;
     }
 
-    if (allocatedSet.has(hoveredNode.id)) {
-      if (rootNodeIds.includes(hoveredNode.id)) return null;
+    if (allocatedSet.has(activeInspectNode.id)) {
+      if (rootNodeIds.includes(activeInspectNode.id)) return null;
       const next = new Set(allocatedSet);
-      next.delete(hoveredNode.id);
+      next.delete(activeInspectNode.id);
       const pruned = pruneDisconnected(next, rootNodeIds, adjacency);
       const removedSources: NodeStatSource[] = [];
       for (const id of allocatedSet) {
@@ -1092,8 +1136,8 @@ export function PassiveTreeViewer({
     }
 
     const idsToAdd =
-      hoveredNode.isBlighted || hoveredNode.type === "jewel"
-        ? [hoveredNode.id]
+      activeInspectNode.isBlighted || activeInspectNode.type === "jewel"
+        ? [activeInspectNode.id]
         : previewPath;
     if (!idsToAdd.length) return null;
 
@@ -1116,7 +1160,7 @@ export function PassiveTreeViewer({
     return computeDeltaPreview(addSources, "allocate", showOriginalEn);
   }, [
     isEditMode,
-    hoveredNode,
+    activeInspectNode,
     allocatedSet,
     rootNodeIds,
     adjacency,
@@ -1136,11 +1180,17 @@ export function PassiveTreeViewer({
   );
 
   const focusCenter = useCallback(() => {
-    focusOnWorld(0, 0, 0.145);
+    const cw = containerRef.current?.clientWidth ?? 1024;
+    const targetZoom =
+      cw < 640 ? Math.min(0.12, Math.max(0.075, cw / 4200)) : 0.145;
+    focusOnWorld(0, 0, targetZoom);
   }, [focusOnWorld]);
 
   const focusOverview = useCallback(() => {
-    focusOnWorld(0, -1400, 0.042);
+    const cw = containerRef.current?.clientWidth ?? 1024;
+    const targetZoom =
+      cw < 640 ? Math.min(0.036, Math.max(0.024, cw / 14500)) : 0.042;
+    focusOnWorld(0, -1400, targetZoom);
   }, [focusOnWorld]);
 
   const handleToggleNode = useCallback(
@@ -1859,7 +1909,9 @@ export function PassiveTreeViewer({
     const rimRadiusNode = 62;
     for (const bonus of rimBonusNodes) {
       const isBonusActive = selectedRimBonuses.has(bonus.id);
-      const isBonusHovered = hoveredRimBonus?.id === bonus.id;
+      const isBonusHovered =
+        hoveredRimBonus?.id === bonus.id ||
+        selectedTouchRimBonus?.id === bonus.id;
 
       ctx.save();
       if (isBonusHovered || isBonusActive) {
@@ -2121,7 +2173,8 @@ export function PassiveTreeViewer({
         isEditMode && showAllocatedRoute && canAllocateSet.has(node.id);
       const isPreview = isEditMode && previewSet.has(node.id);
       const isMatched = searchMatches.has(node.id);
-      const isHovered = hoveredNode?.id === node.id;
+      const isHovered =
+        hoveredNode?.id === node.id || selectedTouchNode?.id === node.id;
 
       // Halo para busca, hover, preview ou próxima habilidade alcançável (nunca desenha bola no start/trevo)
       if (node.type !== "start" && (isMatched || isPreview || isHovered || isCanAllocate)) {
@@ -2381,7 +2434,9 @@ export function PassiveTreeViewer({
     uniqueEdges,
     rootNodeIds,
     hoveredNode,
+    selectedTouchNode,
     hoveredRimBonus,
+    selectedTouchRimBonus,
     selectedRimBonuses,
     rimBonusNodes,
     searchMatches,
@@ -2402,33 +2457,147 @@ export function PassiveTreeViewer({
     const rect = canvas.getBoundingClientRect();
     const cx = clientX - rect.left;
     const cy = clientY - rect.top;
-    const wx = (cx - rect.width / 2 - offset.x) / zoom;
-    const wy = (cy - rect.height / 2 - offset.y) / zoom;
+    const wx = (cx - rect.width / 2 - offsetRef.current.x) / zoomRef.current;
+    const wy = (cy - rect.height / 2 - offsetRef.current.y) / zoomRef.current;
     return { wx, wy, cx, cy };
   };
 
-  const findNodeAt = (wx: number, wy: number): EnrichedTreeNode | null => {
+  const findNodeAt = (
+    wx: number,
+    wy: number,
+    isTouch = false
+  ): EnrichedTreeNode | null => {
+    const minTouchWorldRadius = isTouch ? 26 / zoomRef.current : 0;
+    let bestNode: EnrichedTreeNode | null = null;
+    let bestDist = Infinity;
+
     for (const node of enrichedNodes) {
       if (node.type === "start") continue;
-      const r =
+      const baseR =
         (node.type === "ascendancy" && node.isNotable
           ? 64
           : startingSkillIds.has(node.id)
             ? 44
             : NODE_RADIUS[node.type]) + 24;
+      const r = Math.max(baseR, minTouchWorldRadius);
       if (Math.abs(wx - node.x) > r || Math.abs(wy - node.y) > r) continue;
-      if (Math.hypot(wx - node.x, wy - node.y) <= r) {
-        return node;
+      const dist = Math.hypot(wx - node.x, wy - node.y);
+      if (dist <= r && dist < bestDist) {
+        bestDist = dist;
+        bestNode = node;
       }
     }
-    return null;
+    return bestNode;
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isDragging) {
+  const findRimBonusAt = (
+    wx: number,
+    wy: number,
+    isTouch = false
+  ): (typeof rimBonusNodes)[number] | null => {
+    const r = isTouch ? Math.max(84, 26 / zoomRef.current) : 84;
+    let best: (typeof rimBonusNodes)[number] | null = null;
+    let bestDist = Infinity;
+    for (const b of rimBonusNodes) {
+      const dist = Math.hypot(wx - b.x, wy - b.y);
+      if (dist <= r && dist < bestDist) {
+        bestDist = dist;
+        best = b;
+      }
+    }
+    return best;
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignora se o navegador não suportar captura para este ponteiro
+    }
+
+    activePointersRef.current.set(e.pointerId, {
+      x: e.clientX,
+      y: e.clientY,
+    });
+
+    if (activePointersRef.current.size === 1) {
+      setIsDragging(true);
+      wasPinchingRef.current = false;
+      pinchStateRef.current = null;
+      dragStartRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        ox: offsetRef.current.x,
+        oy: offsetRef.current.y,
+        moved: false,
+      };
+    } else if (activePointersRef.current.size === 2) {
+      const pts = [...activePointersRef.current.values()];
+      const rect = e.currentTarget.getBoundingClientRect();
+      const dist = Math.max(
+        1,
+        Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y)
+      );
+      const midX = (pts[0]!.x + pts[1]!.x) / 2 - rect.left;
+      const midY = (pts[0]!.y + pts[1]!.y) / 2 - rect.top;
+      pinchStateRef.current = {
+        dist,
+        zoom: zoomRef.current,
+        offsetX: offsetRef.current.x,
+        offsetY: offsetRef.current.y,
+        midX,
+        midY,
+      };
+      dragStartRef.current.moved = true;
+      wasPinchingRef.current = true;
+      setHoveredNode(null);
+      setHoveredRimBonus(null);
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+      });
+    }
+
+    // Pinch-to-zoom com 2 dedos ancorado no ponto médio
+    if (activePointersRef.current.size >= 2 && pinchStateRef.current) {
+      const pts = [...activePointersRef.current.values()];
+      const rect = e.currentTarget.getBoundingClientRect();
+      const curDist = Math.max(
+        1,
+        Math.hypot(pts[1]!.x - pts[0]!.x, pts[1]!.y - pts[0]!.y)
+      );
+      const curMidX = (pts[0]!.x + pts[1]!.x) / 2 - rect.left;
+      const curMidY = (pts[0]!.y + pts[1]!.y) / 2 - rect.top;
+
+      const pinch = pinchStateRef.current;
+      const nextZoom = Math.min(
+        maxZoom,
+        Math.max(minZoom, pinch.zoom * (curDist / pinch.dist))
+      );
+
+      const wx = (pinch.midX - rect.width / 2 - pinch.offsetX) / pinch.zoom;
+      const wy = (pinch.midY - rect.height / 2 - pinch.offsetY) / pinch.zoom;
+      setZoom(nextZoom);
+      setOffset({
+        x: curMidX - rect.width / 2 - wx * nextZoom,
+        y: curMidY - rect.height / 2 - wy * nextZoom,
+      });
+      return;
+    }
+
+    // Pan com 1 ponteiro (mouse ou dedo)
+    if (activePointersRef.current.size === 1 && isDragging) {
       const dx = e.clientX - dragStartRef.current.x;
       const dy = e.clientY - dragStartRef.current.y;
-      if (Math.hypot(dx, dy) > 4) {
+      const moveThreshold = e.pointerType === "touch" ? 8 : 4;
+      if (Math.hypot(dx, dy) > moveThreshold) {
         dragStartRef.current.moved = true;
       }
       setOffset({
@@ -2438,8 +2607,11 @@ export function PassiveTreeViewer({
       return;
     }
 
+    // Hover exclusivo para mouse no desktop
+    if (e.pointerType !== "mouse") return;
+
     const { wx, wy, cx, cy } = getWorldCoords(e.clientX, e.clientY);
-    const found = findNodeAt(wx, wy);
+    const found = findNodeAt(wx, wy, false);
     setHoveredNode(found);
     if (found) {
       setHoveredRimBonus(null);
@@ -2447,42 +2619,102 @@ export function PassiveTreeViewer({
       return;
     }
 
-    // Verifica hover nos 19 bônus permanentes ao redor do aro central
-    let foundRim: (typeof rimBonusNodes)[number] | null = null;
-    for (const b of rimBonusNodes) {
-      if (Math.hypot(wx - b.x, wy - b.y) <= 84) {
-        foundRim = b;
-        break;
-      }
-    }
+    const foundRim = findRimBonusAt(wx, wy, false);
     setHoveredRimBonus(foundRim);
     if (foundRim) {
       setTooltipPos({ x: cx, y: cy });
     }
   };
 
-  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const wasClick = !dragStartRef.current.moved;
-    setIsDragging(false);
-    if (wasClick) {
-      const { wx, wy, cx, cy } = getWorldCoords(e.clientX, e.clientY);
-      const clicked = findNodeAt(wx, wy);
-      if (clicked && isEditMode) {
-        handleToggleNode(clicked, { x: cx, y: cy });
-        return;
+  const handlePointerUpOrCancel = (
+    e: React.PointerEvent<HTMLCanvasElement>,
+    cancelled = false
+  ) => {
+    activePointersRef.current.delete(e.pointerId);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
       }
+    } catch {
+      // ignora
+    }
+
+    // Se soltou 1 dos 2 dedos durante o pinch, retoma o pan suave com o dedo restante
+    if (activePointersRef.current.size === 1) {
+      const [remaining] = activePointersRef.current.values();
+      pinchStateRef.current = null;
+      if (remaining) {
+        dragStartRef.current = {
+          x: remaining.x,
+          y: remaining.y,
+          ox: offsetRef.current.x,
+          oy: offsetRef.current.y,
+          moved: true,
+        };
+      }
+      return;
+    }
+
+    const wasClick =
+      !cancelled && !dragStartRef.current.moved && !wasPinchingRef.current;
+    pinchStateRef.current = null;
+    wasPinchingRef.current = false;
+    setIsDragging(false);
+
+    if (!wasClick) return;
+
+    const isTouch = e.pointerType !== "mouse";
+    const { wx, wy, cx, cy } = getWorldCoords(e.clientX, e.clientY);
+    const clicked = findNodeAt(wx, wy, isTouch);
+
+    if (isTouch) {
+      setHoveredNode(null);
+      setHoveredRimBonus(null);
       setAttrPickerNode(null);
-      for (const b of rimBonusNodes) {
-        if (Math.hypot(wx - b.x, wy - b.y) <= 84) {
-          setSelectedRimBonuses((prev) => {
-            const next = new Set(prev);
-            if (next.has(b.id)) next.delete(b.id);
-            else next.add(b.id);
-            return next;
-          });
+      setMobileControlsOpen(false);
+
+      if (clicked) {
+        // 2º toque no mesmo nó já inspecionado confirma ação (exceto nó de atributo já alocado, que oferece +5 FOR/DES/INT no sheet)
+        if (
+          selectedTouchNode?.id === clicked.id &&
+          isEditMode &&
+          !(allocatedSet.has(clicked.id) && isAttributeChoiceNode(clicked))
+        ) {
+          handleToggleNode(clicked);
+          setSelectedTouchNode(null);
           return;
         }
+        setSelectedTouchNode(clicked);
+        setSelectedTouchRimBonus(null);
+        return;
       }
+
+      const clickedRim = findRimBonusAt(wx, wy, true);
+      if (clickedRim) {
+        setSelectedTouchRimBonus(clickedRim);
+        setSelectedTouchNode(null);
+        return;
+      }
+
+      setSelectedTouchNode(null);
+      setSelectedTouchRimBonus(null);
+      return;
+    }
+
+    // Comportamento Desktop (mouse) preservado integralmente
+    if (clicked && isEditMode) {
+      handleToggleNode(clicked, { x: cx, y: cy });
+      return;
+    }
+    setAttrPickerNode(null);
+    const clickedRim = findRimBonusAt(wx, wy, false);
+    if (clickedRim) {
+      setSelectedRimBonuses((prev) => {
+        const next = new Set(prev);
+        if (next.has(clickedRim.id)) next.delete(clickedRim.id);
+        else next.add(clickedRim.id);
+        return next;
+      });
     }
   };
 
@@ -2528,12 +2760,12 @@ export function PassiveTreeViewer({
   };
 
   const wrapperClass = isExpanded
-    ? "fixed inset-0 z-50 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-0 bg-[#0b0e14] p-2.5"
+    ? "fixed inset-0 z-50 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-0 bg-[#0b0e14] p-0 lg:p-2.5"
     : "grid gap-3 lg:grid-cols-[1fr_370px]";
 
   const canvasHeightClass = isExpanded
-    ? "h-[calc(100vh-20px)] w-full"
-    : "h-[calc(100vh-150px)] min-h-[700px] w-full";
+    ? "h-[100dvh] lg:h-[calc(100vh-20px)] w-full"
+    : "h-[62dvh] min-h-[420px] sm:h-[68dvh] lg:h-[calc(100vh-150px)] lg:min-h-[700px] w-full";
 
   const activeStatsList =
     statsTab === "gains"
@@ -2551,8 +2783,233 @@ export function PassiveTreeViewer({
   return (
     <div className={wrapperClass}>
       <div className="relative overflow-hidden rounded-xl border border-white/15 bg-[#0b0e14]">
-        {/* Barra de controles de volta dentro da janela da árvore (compacta e translúcida) */}
-        <div className="pointer-events-none absolute left-2.5 right-36 top-2.5 z-10 flex flex-wrap items-center gap-1.5">
+        {/* Barra compacta exclusiva Mobile (< lg): evita empilhar 5 linhas sobre o canvas */}
+        <div className="pointer-events-none absolute left-2 right-36 top-2 z-20 flex items-center gap-1.5 lg:hidden">
+          {readOnly ? (
+            <span className="pointer-events-auto inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#141826]/95 px-2 py-1.5 text-[11px] font-semibold text-[#ceced6] shadow backdrop-blur">
+              <Lock className="h-3.5 w-3.5 text-[#f2bf43]" />
+              Leitura
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isEditMode;
+                setIsEditMode(next);
+                if (next) {
+                  setShowAllocatedRoute(true);
+                  setShowAscendancyOverlay(false);
+                  setSelectedAscSlug("");
+                }
+              }}
+              className={`pointer-events-auto inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold shadow backdrop-blur transition ${
+                isEditMode
+                  ? "border-[#38bdf8] bg-[#38bdf8] text-[#090d16]"
+                  : "border-[#f2bf43]/50 bg-[#141826]/95 text-[#f2bf43]"
+              }`}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              {isEditMode ? "Editando" : "Editar"}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setMobileControlsOpen((v) => !v)}
+            className={`pointer-events-auto inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold shadow backdrop-blur transition ${
+              mobileControlsOpen || searchTerm.trim()
+                ? "border-[#f2bf43] bg-[#f2bf43] text-[#12121f]"
+                : "border-white/15 bg-[#141826]/95 text-[#e2e2ea]"
+            }`}
+            aria-expanded={mobileControlsOpen}
+            aria-label="Abrir filtros, classe e busca da árvore"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Opções
+          </button>
+        </div>
+
+        {/* Popover de Opções Mobile (Classe, Ascendência, Busca, Centro/Geral/Rota/Idioma) */}
+        {mobileControlsOpen && (
+          <div className="absolute inset-x-2 top-13 z-30 space-y-2 rounded-xl border border-white/15 bg-[#141826]/98 p-3 shadow-2xl backdrop-blur lg:hidden">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-xs font-bold uppercase tracking-wider text-[#f2bf43]">
+                Controles da Árvore
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileControlsOpen(false)}
+                className="rounded-lg p-1 text-[#a9a9b8] hover:bg-white/10 hover:text-white"
+                aria-label="Fechar opções"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {(allowClassSwitch || isEditMode) && treeData?.classes && (
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                <select
+                  aria-label="Selecionar Classe"
+                  value={selectedClassKey}
+                  onChange={(e) => {
+                    const nextClass = e.target.value;
+                    setSelectedClassKey(nextClass);
+                    setSelectedAscSlug("");
+                    setShowAscendancyOverlay(false);
+                    setCustomAllocated(null);
+                  }}
+                  className="w-full rounded-lg border border-white/15 bg-[#0f1320] px-2.5 py-2 text-xs font-semibold text-white focus:border-[#f2bf43] focus:outline-none"
+                >
+                  {treeData.classes.map((c) => (
+                    <option key={c.key} value={c.key}>
+                      {translateClassNamePt(c.key)} ({c.name})
+                    </option>
+                  ))}
+                </select>
+
+                {activeClassInfo && activeClassInfo.ascendancies.length > 0 && (
+                  <select
+                    aria-label="Selecionar Ascendência"
+                    value={
+                      showAscendancyOverlay ? (activeAscInfo?.slug ?? "") : ""
+                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedAscSlug(val);
+                      setShowAscendancyOverlay(Boolean(val));
+                    }}
+                    className="w-full rounded-lg border border-[#e03e48]/45 bg-[#24131c] px-2.5 py-2 text-xs font-semibold text-[#fecdd3] focus:border-[#e03e48] focus:outline-none"
+                  >
+                    <option value="">Classe Base (Sem Ascendência)</option>
+                    {activeClassInfo.ascendancies.map((a) => (
+                      <option key={a.id} value={a.slug}>
+                        {translateAscendancyNamePt(a.name)} ({a.name})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#a9a9b8]" />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && firstMatchNode) {
+                      focusOnWorld(firstMatchNode.x, firstMatchNode.y, 0.16);
+                      setSelectedTouchNode(firstMatchNode);
+                      setMobileControlsOpen(false);
+                    }
+                  }}
+                  placeholder="Buscar passiva (PT/EN)..."
+                  className="w-full rounded-lg border border-white/15 bg-[#0f1320] py-2 pl-8 pr-2.5 text-xs text-white placeholder-[#a9a9b8] focus:border-[#f2bf43] focus:outline-none"
+                />
+              </div>
+              {firstMatchNode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    focusOnWorld(firstMatchNode.x, firstMatchNode.y, 0.16);
+                    setSelectedTouchNode(firstMatchNode);
+                    setMobileControlsOpen(false);
+                  }}
+                  className="shrink-0 rounded-lg bg-[#f2bf43] px-3 py-2 text-xs font-bold text-[#12121f]"
+                >
+                  Ir ({searchMatches.size})
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (showAscendancyOverlay) {
+                    setShowAscendancyOverlay(false);
+                    setSelectedAscSlug("");
+                  } else {
+                    const firstAsc =
+                      activeClassInfo?.ascendancies[0]?.slug ?? "";
+                    if (firstAsc) {
+                      setSelectedAscSlug(firstAsc);
+                      setShowAscendancyOverlay(true);
+                    }
+                  }
+                }}
+                className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-semibold ${
+                  showAscendancyOverlay
+                    ? "border-[#e03e48]/55 bg-[#24131c] text-[#fda4af]"
+                    : "border-white/15 bg-[#0f1320] text-[#ceced6]"
+                }`}
+              >
+                <Crown className="h-3.5 w-3.5" />
+                {showAscendancyOverlay ? "Ascendência" : "Base"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  focusOverview();
+                  setMobileControlsOpen(false);
+                }}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-[#0f1320] px-2 py-2 text-[11px] font-semibold text-[#ceced6]"
+              >
+                <Expand className="h-3.5 w-3.5" />
+                Geral
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowAllocatedRoute((v) => !v)}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-[#0f1320] px-2 py-2 text-[11px] font-semibold text-[#ceced6]"
+              >
+                {showAllocatedRoute ? (
+                  <>
+                    <Eye className="h-3.5 w-3.5 text-[#f2bf43]" />
+                    Rota
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5" />
+                    Limpa
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  focusCenter();
+                  setMobileControlsOpen(false);
+                }}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/15 bg-[#0f1320] px-2 py-2 text-[11px] font-semibold text-[#ceced6]"
+              >
+                <Crosshair className="h-3.5 w-3.5" />
+                Centro
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowOriginalEn((v) => !v)}
+                className={`col-span-2 inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-semibold ${
+                  showOriginalEn
+                    ? "border-[#f2bf43] bg-[#f2bf43] text-[#12121f]"
+                    : "border-white/15 bg-[#0f1320] text-[#ceced6]"
+                }`}
+              >
+                <Languages className="h-3.5 w-3.5" />
+                {showOriginalEn ? "Idioma: EN" : "Idioma: PT-BR / EN"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Barra de controles Desktop (lg+) dentro da janela da árvore */}
+        <div className="pointer-events-none absolute left-2.5 right-36 top-2.5 z-10 hidden flex-wrap items-center gap-1.5 lg:flex">
           {readOnly ? (
             <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#141826]/90 px-2.5 py-1.5 text-[11px] font-semibold text-[#ceced6] shadow backdrop-blur">
               <Lock className="h-3.5 w-3.5 text-[#f2bf43]" />
@@ -2777,33 +3234,29 @@ export function PassiveTreeViewer({
           </div>
         )}
 
-        <div ref={containerRef} className={`${canvasHeightClass} overscroll-contain`}>
+        <div
+          ref={containerRef}
+          className={`${canvasHeightClass} touch-none overscroll-contain`}
+        >
           <canvas
             ref={canvasRef}
-            onMouseDown={(e) => {
-              setIsDragging(true);
-              dragStartRef.current = {
-                x: e.clientX,
-                y: e.clientY,
-                ox: offset.x,
-                oy: offset.y,
-                moved: false,
-              };
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={(e) => handlePointerUpOrCancel(e, false)}
+            onPointerCancel={(e) => handlePointerUpOrCancel(e, true)}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse" && !isDragging) {
+                setHoveredNode(null);
+                setHoveredRimBonus(null);
+              }
             }}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={() => {
-              setIsDragging(false);
-              setHoveredNode(null);
-              setHoveredRimBonus(null);
-            }}
-            onMouseMove={handleMouseMove}
-            className={
+            className={`block touch-none select-none ${
               isDragging
                 ? "cursor-grabbing"
                 : hoveredNode || hoveredRimBonus
                   ? "cursor-pointer"
                   : "cursor-grab"
-            }
+            }`}
           />
         </div>
 
@@ -3132,32 +3585,431 @@ export function PassiveTreeViewer({
           </div>
         )}
 
-        <div className="absolute bottom-3 left-3 rounded-md border border-white/10 bg-[#10131e]/90 px-2.5 py-1 text-[11px] text-[#a9a9b8]">
-          {showOriginalEn ? activeClassInfo?.name ?? selectedClassKey : displayClassPt}
-          {activeAscInfo
-            ? ` • ${showOriginalEn ? activeAscInfo.name : activeAscDisplayPt}`
-            : ""}{" "}
-          •{" "}
-          {showOriginalEn
-            ? "Scroll to zoom on cursor • Drag to pan"
-            : "Scroll dá zoom no cursor sem rolar a página"}
-          {isEditMode
-            ? showOriginalEn
-              ? " • Click any node to allocate shortest path"
-              : " • Clique em qualquer nó para traçar a menor rota"
-            : ""}
-          {isExpanded ? (showOriginalEn ? " • ESC to exit" : " • ESC para sair") : ""}
-        </div>
+        {/* Bottom Sheet Inspetor Touch (Mobile/Tablet): mostra efeitos, rota e ação de alocar/remover sem depender de hover */}
+        {selectedTouchNode && (() => {
+          const isAlloc = allocatedSet.has(selectedTouchNode.id);
+          const isAttrChoice = isAttributeChoiceNode(selectedTouchNode);
+          const isRoot = rootNodeIds.includes(selectedTouchNode.id);
+          const resolvedTouchAttr =
+            isAlloc && isAttrChoice
+              ? (attributeChoices[selectedTouchNode.id] ?? defaultAttrChoice)
+              : selectedTouchNode.attr;
+
+          const touchTitle =
+            isAlloc && isAttrChoice
+              ? showOriginalEn
+                ? resolvedTouchAttr === "STR"
+                  ? "Strength"
+                  : resolvedTouchAttr === "DEX"
+                    ? "Dexterity"
+                    : "Intelligence"
+                : resolvedTouchAttr === "STR"
+                  ? "Força (Strength)"
+                  : resolvedTouchAttr === "DEX"
+                    ? "Destreza (Dexterity)"
+                    : "Inteligência (Intelligence)"
+              : showOriginalEn
+                ? selectedTouchNode.name
+                : selectedTouchNode.namePt !== selectedTouchNode.name
+                  ? `${selectedTouchNode.namePt} (${selectedTouchNode.name})`
+                  : selectedTouchNode.namePt;
+
+          const touchStats =
+            isAlloc && isAttrChoice
+              ? [
+                  showOriginalEn
+                    ? `+5 to ${resolvedTouchAttr === "STR" ? "Strength" : resolvedTouchAttr === "DEX" ? "Dexterity" : "Intelligence"}`
+                    : `+5 de ${resolvedTouchAttr === "STR" ? "Força" : resolvedTouchAttr === "DEX" ? "Destreza" : "Inteligência"}`,
+                ]
+              : showOriginalEn
+                ? selectedTouchNode.stats
+                : selectedTouchNode.statsPt;
+
+          const canDirectlyToggle =
+            isEditMode &&
+            !isRoot &&
+            selectedTouchNode.type !== "start" &&
+            (isAlloc ||
+              selectedTouchNode.isBlighted ||
+              selectedTouchNode.type === "jewel" ||
+              previewPath.length > 0);
+
+          return (
+            <div
+              className="absolute inset-x-2 bottom-2 z-30 max-h-[52%] overflow-y-auto rounded-xl border border-[#f2bf43]/70 bg-[#10131e]/98 p-3 shadow-2xl backdrop-blur"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="font-display text-sm font-bold text-[#f2bf43]">
+                      {touchTitle}
+                    </p>
+                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#ceced6]">
+                      {showOriginalEn
+                        ? selectedTouchNode.type
+                        : translateNodeTypePt(selectedTouchNode.type)}
+                    </span>
+                    {resolvedTouchAttr && (
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                          resolvedTouchAttr === "STR"
+                            ? "bg-[#ef4444]/20 text-[#fca5a5]"
+                            : resolvedTouchAttr === "DEX"
+                              ? "bg-[#22c55e]/20 text-[#86efac]"
+                              : "bg-[#3b82f6]/20 text-[#93c5fd]"
+                        }`}
+                      >
+                        {resolvedTouchAttr === "STR"
+                          ? "FOR"
+                          : resolvedTouchAttr === "DEX"
+                            ? "DES"
+                            : "INT"}
+                      </span>
+                    )}
+                  </div>
+                  {selectedTouchNode.ascendancy && (
+                    <p className="font-mono text-[10px] text-[#a9a9b8]">
+                      {showOriginalEn
+                        ? selectedTouchNode.ascendancy
+                        : (selectedTouchNode.ascendancyPt ??
+                          selectedTouchNode.ascendancy)}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTouchNode(null)}
+                  className="shrink-0 rounded-lg p-1.5 text-[#a9a9b8] hover:bg-white/10 hover:text-white"
+                  aria-label="Fechar inspetor do nó"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {touchStats.length > 0 && (
+                <ul className="mt-2 space-y-1 rounded-lg border border-white/10 bg-[#171b2b]/85 p-2 text-[11px] leading-snug text-[#dbeafe]">
+                  {touchStats.slice(0, 6).map((s, i) => (
+                    <li key={i}>• {renderHighlightedStat(s)}</li>
+                  ))}
+                </ul>
+              )}
+
+              {selectedTouchNode.isBlighted &&
+                selectedTouchNode.recipe &&
+                selectedTouchNode.recipe.length > 0 && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1">
+                    <span className="text-[10px] font-semibold uppercase text-[#f2bf43]">
+                      {showOriginalEn ? "Anoint:" : "Unção:"}
+                    </span>
+                    {selectedTouchNode.recipe.map((r, idx) => (
+                      <span
+                        key={`${r}-${idx}`}
+                        className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-[#e2e8f0]"
+                      >
+                        {showOriginalEn
+                          ? r.replace(/([a-z])([A-Z])/g, "$1 $2")
+                          : translateDistilledEmotionPt(r)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+              {hoverDelta && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                  {hoverDelta.strDelta !== 0 && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-bold ${
+                        hoverDelta.strDelta > 0
+                          ? "bg-[#22c55e]/20 text-[#86efac]"
+                          : "bg-[#ef4444]/20 text-[#fca5a5]"
+                      }`}
+                    >
+                      {hoverDelta.strDelta > 0 ? "+" : ""}
+                      {hoverDelta.strDelta} FOR
+                    </span>
+                  )}
+                  {hoverDelta.dexDelta !== 0 && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-bold ${
+                        hoverDelta.dexDelta > 0
+                          ? "bg-[#22c55e]/20 text-[#86efac]"
+                          : "bg-[#ef4444]/20 text-[#fca5a5]"
+                      }`}
+                    >
+                      {hoverDelta.dexDelta > 0 ? "+" : ""}
+                      {hoverDelta.dexDelta} DES
+                    </span>
+                  )}
+                  {hoverDelta.intDelta !== 0 && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-bold ${
+                        hoverDelta.intDelta > 0
+                          ? "bg-[#22c55e]/20 text-[#86efac]"
+                          : "bg-[#ef4444]/20 text-[#fca5a5]"
+                      }`}
+                    >
+                      {hoverDelta.intDelta > 0 ? "+" : ""}
+                      {hoverDelta.intDelta} INT
+                    </span>
+                  )}
+                  {hoverDelta.losses.length > 0 && (
+                    <span className="rounded bg-[#ef4444]/20 px-1.5 py-0.5 font-bold text-[#fca5a5]">
+                      {hoverDelta.losses.length}{" "}
+                      {hoverDelta.losses.length === 1 ? "perda" : "perdas"}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {isEditMode && isAlloc && isAttrChoice && !isRoot ? (
+                <div className="mt-2.5 space-y-2 border-t border-white/10 pt-2.5">
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        {
+                          key: "STR",
+                          label: "+5 FOR",
+                          cls: "border-[#ef4444]/50 bg-[#ef4444]/20 text-[#fca5a5]",
+                        },
+                        {
+                          key: "DEX",
+                          label: "+5 DES",
+                          cls: "border-[#22c55e]/50 bg-[#22c55e]/20 text-[#86efac]",
+                        },
+                        {
+                          key: "INT",
+                          label: "+5 INT",
+                          cls: "border-[#3b82f6]/50 bg-[#3b82f6]/20 text-[#93c5fd]",
+                        },
+                      ] as const
+                    ).map((opt) => {
+                      const active =
+                        (attributeChoices[selectedTouchNode.id] ??
+                          defaultAttrChoice) === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          onClick={() => {
+                            handleSelectNodeAttribute(
+                              selectedTouchNode.id,
+                              opt.key
+                            );
+                          }}
+                          className={`rounded-lg border py-2 font-mono text-xs font-extrabold ${opt.cls} ${
+                            active ? "ring-2 ring-[#f2bf43]" : ""
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleRefundFromPicker(selectedTouchNode.id);
+                      setSelectedTouchNode(null);
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#ef4444]/50 bg-[#ef4444]/20 py-2 text-xs font-bold text-[#fecaca]"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                    {showOriginalEn ? "Refund node" : "Remover ponto"}
+                  </button>
+                </div>
+              ) : (
+                isEditMode &&
+                !isRoot &&
+                selectedTouchNode.type !== "start" && (
+                  <div className="mt-2.5 flex items-center gap-2 border-t border-white/10 pt-2.5">
+                    {canDirectlyToggle ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleToggleNode(selectedTouchNode);
+                          if (!isAlloc && isAttrChoice) {
+                            // Mantém o sheet aberto para o usuário trocar FOR/DES/INT se quiser
+                            return;
+                          }
+                          setSelectedTouchNode(null);
+                        }}
+                        className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-bold shadow ${
+                          isAlloc
+                            ? "border border-[#ef4444]/55 bg-[#ef4444]/25 text-[#fecaca]"
+                            : "bg-[#38bdf8] text-[#090d16]"
+                        }`}
+                      >
+                        {isAlloc ? (
+                          <>
+                            <Minus className="h-4 w-4" />
+                            {showOriginalEn
+                              ? "Refund node"
+                              : "Remover nó"}
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="h-4 w-4" />
+                            {selectedTouchNode.isBlighted
+                              ? showOriginalEn
+                                ? "Mark Anoint"
+                                : "Marcar Unção"
+                              : selectedTouchNode.type === "jewel"
+                                ? showOriginalEn
+                                  ? "Mark Jewel Socket"
+                                  : "Marcar Engaste"
+                                : showOriginalEn
+                                  ? `Allocate (+${previewPath.length} ${previewPath.length === 1 ? "pt" : "pts"})`
+                                  : `Alocar rota (+${previewPath.length} ${previewPath.length === 1 ? "pt" : "pts"})`}
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <span className="flex-1 text-center text-[11px] text-[#94a3b8]">
+                        {showOriginalEn
+                          ? "Not directly connected to current tree"
+                          : "Sem conexão direta com o domínio atual"}
+                      </span>
+                    )}
+                  </div>
+                )
+              )}
+            </div>
+          );
+        })()}
+
+        {/* Bottom Sheet Inspetor Touch para Bônus Permanentes do Aro Central */}
+        {!selectedTouchNode && selectedTouchRimBonus && (
+          <div
+            className="absolute inset-x-2 bottom-2 z-30 rounded-xl border border-[#f2bf43]/70 bg-[#10131e]/98 p-3 shadow-2xl backdrop-blur"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-display text-sm font-bold text-[#f2bf43]">
+                  {showOriginalEn
+                    ? selectedTouchRimBonus.nameEn
+                    : `${selectedTouchRimBonus.namePt} (${selectedTouchRimBonus.nameEn})`}
+                </p>
+                <p className="text-[10px] text-[#a9a9b8]">
+                  {selectedTouchRimBonus.actLabelPt}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTouchRimBonus(null)}
+                className="rounded-lg p-1.5 text-[#a9a9b8] hover:bg-white/10 hover:text-white"
+                aria-label="Fechar bônus"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <ul className="mt-2 space-y-1 text-[11px] leading-snug text-[#bfdbfe]">
+              {(showOriginalEn
+                ? selectedTouchRimBonus.statsEn
+                : selectedTouchRimBonus.statsPt
+              ).map((s, i) => (
+                <li key={i}>• {s}</li>
+              ))}
+            </ul>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => {
+                  const id = selectedTouchRimBonus.id;
+                  setSelectedRimBonuses((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(id)) next.delete(id);
+                    else next.add(id);
+                    return next;
+                  });
+                }}
+                className={`mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold ${
+                  selectedRimBonuses.has(selectedTouchRimBonus.id)
+                    ? "border border-[#ef4444]/50 bg-[#ef4444]/20 text-[#fecaca]"
+                    : "bg-[#f2bf43] text-[#12121f]"
+                }`}
+              >
+                {selectedRimBonuses.has(selectedTouchRimBonus.id)
+                  ? showOriginalEn
+                    ? "Unmark Bonus"
+                    : "Desmarcar Bônus"
+                  : showOriginalEn
+                    ? "Activate Bonus"
+                    : "Ativar Bônus Permanente"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Botão flutuante para abrir Painel de Pontos & Stats em Tela Cheia no Mobile */}
+        {isExpanded && !selectedTouchNode && !selectedTouchRimBonus && (
+          <button
+            type="button"
+            onClick={() => setMobileStatsOpen(true)}
+            className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#f2bf43]/60 bg-[#141826]/95 px-3.5 py-2 text-xs font-bold text-[#f2bf43] shadow-xl backdrop-blur lg:hidden"
+          >
+            <BarChart3 className="h-4 w-4" />
+            <span>
+              {summary.mainPoints}/122 • Stats
+            </span>
+          </button>
+        )}
+
+        {!selectedTouchNode && !selectedTouchRimBonus && (
+          <div className="pointer-events-none absolute bottom-3 left-3 max-w-[calc(100%-9.5rem)] truncate rounded-md border border-white/10 bg-[#10131e]/90 px-2.5 py-1 text-[10px] text-[#a9a9b8] sm:max-w-none sm:text-[11px]">
+            <span className="lg:hidden">
+              {showOriginalEn ? activeClassInfo?.name ?? selectedClassKey : displayClassPt}
+              {" • "}
+              {showOriginalEn
+                ? "Drag • Pinch to zoom • Tap node"
+                : "Arraste • Pinça zoom • Toque no nó"}
+            </span>
+            <span className="hidden lg:inline">
+              {showOriginalEn ? activeClassInfo?.name ?? selectedClassKey : displayClassPt}
+              {activeAscInfo
+                ? ` • ${showOriginalEn ? activeAscInfo.name : activeAscDisplayPt}`
+                : ""}{" "}
+              •{" "}
+              {showOriginalEn
+                ? "Scroll to zoom on cursor • Drag to pan"
+                : "Scroll dá zoom no cursor sem rolar a página"}
+              {isEditMode
+                ? showOriginalEn
+                  ? " • Click any node to allocate shortest path"
+                  : " • Clique em qualquer nó para traçar a menor rota"
+                : ""}
+              {isExpanded ? (showOriginalEn ? " • ESC to exit" : " • ESC para sair") : ""}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Painel Lateral Completo: Pontos, Atributos Derivados, Ganhos/Perdas e Efeitos */}
       <aside
-        className={`space-y-2.5 overflow-y-auto overscroll-contain pr-1 ${
+        className={`space-y-2.5 pr-1 ${
           isExpanded
-            ? "h-[calc(100vh-20px)] pl-2.5"
-            : "max-h-[calc(100vh-150px)] min-h-[700px]"
+            ? mobileStatsOpen
+              ? "fixed inset-x-0 bottom-0 z-40 max-h-[82dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-[#f2bf43]/40 bg-[#121422] p-3 shadow-2xl lg:static lg:z-auto lg:h-[calc(100vh-20px)] lg:max-h-none lg:rounded-none lg:border-t-0 lg:bg-transparent lg:p-0 lg:pl-2.5 lg:shadow-none"
+              : "hidden lg:block lg:h-[calc(100vh-20px)] lg:overflow-y-auto lg:overscroll-contain lg:pl-2.5"
+            : "lg:max-h-[calc(100vh-150px)] lg:min-h-[700px] lg:overflow-y-auto lg:overscroll-contain"
         }`}
       >
+        {isExpanded && mobileStatsOpen && (
+          <div className="sticky top-0 z-10 -mx-3 -mt-3 mb-2 flex items-center justify-between border-b border-white/10 bg-[#121422]/95 px-3 py-2.5 backdrop-blur lg:hidden">
+            <span className="font-display text-xs font-bold uppercase tracking-wider text-[#f2bf43]">
+              {showOriginalEn ? "Tree Summary & Stats" : "Resumo da Árvore & Atributos"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileStatsOpen(false)}
+              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#1b1b2b] px-2.5 py-1 text-xs font-semibold text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+              Fechar
+            </button>
+          </div>
+        )}
         {/* Card 1: Pontos Atribuídos, Ações Rápidas e Atributos Derivados (PoE 2) */}
         <div className="rounded-xl border border-white/10 bg-[#232333] p-3">
           <div className="mb-2.5 flex items-center justify-between gap-2">

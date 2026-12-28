@@ -1572,18 +1572,18 @@ export function BuildPlannerClient({
   return (
     <div className="space-y-3">
       {/* BARRA GLOBAL DO PLANEJADOR: Abas (Árvore | Gemas | Equipamentos) + Salvar/Atualizar no Perfil + Baixar/Importar .build */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#181827] p-2">
+      <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#181827] p-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <div
           role="tablist"
           aria-label="Seções do Planejador de Builds"
-          className="flex flex-wrap gap-1.5"
+          className="flex gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeSection === "overview"}
             onClick={() => setActiveSection("overview")}
-            className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition sm:gap-2 sm:px-3.5 sm:text-sm ${
               activeSection === "overview"
                 ? "border-[#f2bf43] bg-[#343449] text-[#f2bf43] shadow-[0_0_0_1px_rgba(242,191,67,0.35)]"
                 : "border-transparent text-[#a9a9b8] hover:bg-[#232333] hover:text-white"
@@ -1604,7 +1604,7 @@ export function BuildPlannerClient({
             role="tab"
             aria-selected={activeSection === "tree"}
             onClick={() => setActiveSection("tree")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:gap-2 sm:px-3.5 sm:text-sm ${
               activeSection === "tree"
                 ? "bg-[#343449] text-[#f2bf43] shadow-sm"
                 : "text-[#a9a9b8] hover:bg-[#232333] hover:text-white"
@@ -1619,7 +1619,7 @@ export function BuildPlannerClient({
             role="tab"
             aria-selected={activeSection === "skills"}
             onClick={() => setActiveSection("skills")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:gap-2 sm:px-3.5 sm:text-sm ${
               activeSection === "skills"
                 ? "bg-[#343449] text-[#f2bf43] shadow-sm"
                 : "text-[#a9a9b8] hover:bg-[#232333] hover:text-white"
@@ -1643,7 +1643,7 @@ export function BuildPlannerClient({
             role="tab"
             aria-selected={activeSection === "gear"}
             onClick={() => setActiveSection("gear")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:gap-2 sm:px-3.5 sm:text-sm ${
               activeSection === "gear"
                 ? "bg-[#343449] text-[#f2bf43] shadow-sm"
                 : "text-[#a9a9b8] hover:bg-[#232333] hover:text-white"
@@ -1673,15 +1673,15 @@ export function BuildPlannerClient({
         </div>
 
         {/* Ações Globais Persistentes (visíveis em qualquer aba!) */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {buildName.trim() && (
             <button
               type="button"
               onClick={openSaveDialog}
               title="Alterar nome da build ou modo (Build Única / Sequência até Endgame)"
-              className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-[#151523] px-2.5 py-1.5 text-xs text-[#ceced6] transition hover:border-[#f2bf43]/40 hover:text-white md:inline-flex"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#151523] px-2.5 py-1.5 text-xs text-[#ceced6] transition hover:border-[#f2bf43]/40 hover:text-white"
             >
-              <span className="max-w-[160px] truncate font-semibold text-white">
+              <span className="max-w-[130px] truncate font-semibold text-white sm:max-w-[160px]">
                 {buildName}
               </span>
               <Pencil className="h-3 w-3 text-[#f2bf43]" />
@@ -1844,8 +1844,8 @@ export function BuildPlannerClient({
 
         {buildMode === "progression" && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#a9a9b8]">
+            <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+              <span className="mr-1 inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#a9a9b8]">
                 <MapPin className="h-3.5 w-3.5 text-[#f2bf43]" />
                 Etapas:
               </span>
@@ -1868,7 +1868,7 @@ export function BuildPlannerClient({
                     type="button"
                     onClick={() => handleSelectActStage(stage.id)}
                     title={`${stage.labelPt} (${stage.levelRange}) • ${stageNodesCount} passivas • ${stageSkillsCount} gemas • ${stageItemsCount} itens`}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                       isActive
                         ? "border-[#f2bf43] bg-[#f2bf43] text-[#12121f]"
                         : hasStageData
@@ -1995,7 +1995,7 @@ export function BuildPlannerClient({
           e.preventDefault();
           closeSaveDialog();
         }}
-        className="m-auto w-full max-w-lg rounded-2xl border border-white/15 bg-[#1b1b2b] p-6 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs"
+        className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-[#1b1b2b] p-4 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -2177,7 +2177,7 @@ export function BuildPlannerClient({
           e.preventDefault();
           closeBatchImportDialog();
         }}
-        className="m-auto w-full max-w-xl rounded-2xl border border-white/15 bg-[#1b1b2b] p-6 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs"
+        className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-[#1b1b2b] p-4 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -2405,7 +2405,7 @@ export function BuildPlannerClient({
           e.preventDefault();
           closeJsonImportDialog();
         }}
-        className="m-auto w-full max-w-xl rounded-2xl border border-sky-400/35 bg-[#1b1b2b] p-6 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs"
+        className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto rounded-2xl border border-sky-400/35 bg-[#1b1b2b] p-4 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -2521,7 +2521,7 @@ export function BuildPlannerClient({
           e.preventDefault();
           closeAct1NameDialog();
         }}
-        className="m-auto w-full max-w-md rounded-2xl border border-[#f2bf43]/40 bg-[#1b1b2b] p-6 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs"
+        className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl border border-[#f2bf43]/40 bg-[#1b1b2b] p-4 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs sm:p-6"
       >
         {(() => {
           const currentSavedId =
@@ -2663,7 +2663,7 @@ export function BuildPlannerClient({
           e.preventDefault();
           closeConflictDialog();
         }}
-        className="m-auto w-full max-w-md rounded-2xl border border-[#f2bf43]/40 bg-[#1b1b2b] p-6 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs"
+        className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-2xl border border-[#f2bf43]/40 bg-[#1b1b2b] p-4 text-white shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs sm:p-6"
       >
         <div className="flex items-start gap-3">
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#f2bf43]" />
