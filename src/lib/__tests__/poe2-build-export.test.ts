@@ -3,13 +3,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  BuildExportValidationError,
   buildActStageExportFilesFromRaw,
   normalizeOfficialPassiveGameId,
+  parseBuildSkillsList,
+  parseOfficialPoe2BuildJson,
   resolveOfficialAscendancyId,
   resolveOfficialGemMetadataId,
+  serializeParsedSkillGroups,
   toGameCompatiblePoe2BuildObject,
   type Poe2BuildFileSchema,
 } from "../poe2-build-export";
+import { countSocketableSkillGroups } from "../poe2-skills-integrity";
 
 describe("poe2-build-export (schema oficial PoE 2 — todas as classes)", () => {
   it("resolve todas as 27 ascendâncias oficiais do poe2-passive-tree.json", () => {
@@ -190,10 +195,8 @@ describe("poe2-build-export (schema oficial PoE 2 — todas as classes)", () => 
           support_skills: [
             { id: "Rapid Attacks I", level_interval: [1, 100] },
             { id: "Multishot I" },
-            { id: "Suporte Inexistente" },
           ],
         },
-        { id: "Skill Desconhecida" },
       ],
       inventory_slots: [
         {
@@ -302,6 +305,107 @@ describe("poe2-build-export (schema oficial PoE 2 — todas as classes)", () => 
         { inventory_id: "Flask1", slot_x: 0, slot_y: 0, unique_name: undefined },
         { inventory_id: "Flask1", slot_x: 1, slot_y: 0, unique_name: undefined },
       ]
+    );
+  });
+
+  it("preserva a identidade das skills esqueléticas e metadados no round-trip", () => {
+    const rawSkills = [
+      {
+        id: "Metadata/Items/Gems/SkillGemSkeletalWarrior",
+        level_interval: [1, 40],
+        additional_text: "Atirador",
+        support_skills: [
+          {
+            id: "Metadata/Items/Gems/SupportGemBrutality",
+            level_interval: 12,
+            additional_text: "Suporte nivelado",
+          },
+        ],
+      },
+      {
+        id: "Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill",
+        support_skills: [{ id: "Metadata/Items/Gems/SupportGemScattershot" }],
+      },
+    ];
+    const parsed = parseBuildSkillsList(rawSkills);
+
+    assert.equal(parsed.length, 2);
+    assert.deepEqual(
+      parsed.map((group) => group.activeNameEn),
+      ["Skeletal Sniper", "Skeletal Warrior"]
+    );
+    assert.deepEqual(serializeParsedSkillGroups(parsed), rawSkills);
+  });
+
+  it("distingue a habilidade Blood Rage do suporte Bloodthirst pelo ID", () => {
+    const [group] = parseBuildSkillsList([
+      {
+        id: "Metadata/Items/Gems/SkillGemBloodRage",
+        support_skills: [
+          { id: "Metadata/Items/Gems/SupportGemBloodRage" },
+        ],
+      },
+    ]);
+
+    assert.equal(group.activeNameEn, "Blood Rage");
+    assert.equal(group.supports[0].nameEn, "Bloodthirst");
+    assert.equal(group.supports[0].namePt, "Sede de Sangue");
+    assert.deepEqual(serializeParsedSkillGroups([group]), [
+      {
+        id: "Metadata/Items/Gems/SkillGemBloodRage",
+        support_skills: [
+          { id: "Metadata/Items/Gems/SupportGemBloodRage" },
+        ],
+      },
+    ]);
+  });
+
+  it("não conta habilidades inatas nos nove espaços e não trunca suportes", () => {
+    const parsed = parseBuildSkillsList([
+      { id: "Metadata/Items/Gems/SkillGemSkeletalWarriorWeaponSkill" },
+      { id: "Metadata/Items/Gem/SkillGemAscendancySummonInfernalHound" },
+      {
+        id: "Spark",
+        support_skills: Array.from({ length: 6 }, (_, index) => ({
+          id: `Support ${index + 1}`,
+        })),
+      },
+    ]);
+    const serialized = serializeParsedSkillGroups(parsed);
+
+    assert.equal(countSocketableSkillGroups(parsed), 1);
+    assert.equal(parsed[2].supports.length, 6);
+    assert.notEqual(typeof serialized[2], "string");
+    if (typeof serialized[2] !== "string") {
+      assert.equal(serialized[2].support_skills?.length, 6);
+    }
+  });
+
+  it("reconhece o ato indicado no nome quando o .build não tem active_act", () => {
+    const parsed = parseOfficialPoe2BuildJson(
+      JSON.stringify({ name: "Plant Oracle Druid", skills: [] }),
+      "Act 2 - Plant Oracle Druid.build"
+    );
+
+    assert.equal(parsed.activeAct, "act2");
+  });
+
+  it("recusa exportar IDs desconhecidos em vez de descartá-los", () => {
+    assert.throws(
+      () =>
+        toGameCompatiblePoe2BuildObject({
+          name: "Build de teste",
+          passives: [],
+          skills: [
+            { id: "Skill Desconhecida" },
+            { id: "Spark", support_skills: [{ id: "Gema de Suporte Inventada" }] },
+          ],
+          inventory_slots: [],
+        }),
+      (error) =>
+        error instanceof BuildExportValidationError &&
+        /Skill Desconhecida/.test(error.message) &&
+        /Gema de Suporte Inventada/.test(error.message)
     );
   });
 

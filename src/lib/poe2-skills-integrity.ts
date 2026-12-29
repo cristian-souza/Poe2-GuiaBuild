@@ -3,6 +3,26 @@ import type { ParsedSkillGroupItem } from "@/lib/poe2-build-export";
 export const MAX_SKILL_GROUPS_POE2 = 9;
 export const MAX_SUPPORTS_PER_SKILL_POE2 = 5;
 
+export function countSocketableSkillGroups(
+  groups: ParsedSkillGroupItem[]
+): number {
+  return groups.filter(
+    (group) =>
+      !isInnateGrantedSkill(group.activeId || "") &&
+      !isInnateGrantedSkill(group.activeNameEn || "")
+  ).length;
+}
+
+function getSkillGroupIdentityKey(group: ParsedSkillGroupItem): string {
+  const identity = normalizeGemLookupKey(
+    group.activeNameEn || group.activeNamePt || group.activeId
+  );
+  const interval = Array.isArray(group.levelInterval)
+    ? `${group.levelInterval[0]}-${group.levelInterval[1]}`
+    : (group.levelInterval ?? group.levelRange ?? "");
+  return `${identity}::${interval}`;
+}
+
 export interface GemCatalogEntry {
   id: string;
   type: "gem" | "support";
@@ -201,10 +221,7 @@ export function mergeAndDeduplicateSkillGroups(
 
   const ingest = (list: ParsedSkillGroupItem[], isIncoming: boolean) => {
     for (const group of list) {
-      const key =
-        normalizeGemLookupKey(
-          group.activeNameEn || group.activeNamePt || group.activeId
-        ) || group.id;
+      const key = getSkillGroupIdentityKey(group);
 
       const existing = byKey.get(key);
       if (!existing) {
@@ -220,7 +237,7 @@ export function mergeAndDeduplicateSkillGroups(
         });
         byKey.set(key, {
           ...group,
-          supports: uniqueSupports.slice(0, MAX_SUPPORTS_PER_SKILL_POE2),
+          supports: uniqueSupports,
         });
         order.push(key);
         continue;
@@ -243,12 +260,10 @@ export function mergeAndDeduplicateSkillGroups(
         );
         if (!sk) continue;
         if (!existingSupKeys.has(sk)) {
-          if (mergedSupports.length < MAX_SUPPORTS_PER_SKILL_POE2) {
-            mergedSupports.push(sup);
-            existingSupKeys.add(sk);
-            addedSupportsCount++;
-            changed = true;
-          }
+          mergedSupports.push(sup);
+          existingSupKeys.add(sk);
+          addedSupportsCount++;
+          changed = true;
         } else if (isIncoming) {
           // Se o suporte já existia mas veio com tier atualizado (ex: Ignite I -> Ignite II), atualiza
           const idx = mergedSupports.findIndex(
@@ -257,25 +272,41 @@ export function mergeAndDeduplicateSkillGroups(
                 normalizeGemLookupKey(s.nameEn || s.namePt || s.id)
               ) === sk
           );
-          if (
-            idx >= 0 &&
-            mergedSupports[idx].nameEn.toLowerCase() !==
-              sup.nameEn.toLowerCase()
-          ) {
-            mergedSupports[idx] = sup;
-            changed = true;
+          if (idx >= 0) {
+            const currentSupport = mergedSupports[idx];
+            const nextSupport = {
+              ...currentSupport,
+              ...sup,
+              levelInterval:
+                sup.levelInterval ?? currentSupport.levelInterval,
+              additionalText:
+                sup.additionalText ?? currentSupport.additionalText,
+            };
+            if (
+              nextSupport.nameEn !== currentSupport.nameEn ||
+              nextSupport.levelInterval !== currentSupport.levelInterval ||
+              nextSupport.additionalText !== currentSupport.additionalText
+            ) {
+              mergedSupports[idx] = nextSupport;
+              changed = true;
+            }
           }
         }
       }
 
       const nextLevelRange = group.levelRange || existing.levelRange;
       if (nextLevelRange !== existing.levelRange) changed = true;
+      const nextAdditionalText =
+        group.additionalText ?? existing.additionalText;
+      if (nextAdditionalText !== existing.additionalText) changed = true;
 
       if (changed) {
         updatedSkillsCount++;
         byKey.set(key, {
           ...existing,
           levelRange: nextLevelRange,
+          levelInterval: group.levelInterval ?? existing.levelInterval,
+          additionalText: nextAdditionalText,
           supports: mergedSupports,
         });
       }
@@ -344,11 +375,7 @@ export function validateSkillGroupsIntegrity(
   const spiritCountedActives = new Set<string>();
 
   // 1. Limite máximo de 9 gemas ativas no PoE 2 (habilidades inatas de Arma e Ascendência não ocupam os 9 slots de gema)
-  const gemSlotGroupsCount = groups.filter(
-    (g) =>
-      !isInnateGrantedSkill(g.activeId || "") &&
-      !isInnateGrantedSkill(g.activeNameEn || "")
-  ).length;
+  const gemSlotGroupsCount = countSocketableSkillGroups(groups);
 
   if (gemSlotGroupsCount > MAX_SKILL_GROUPS_POE2) {
     issues.push({
@@ -362,7 +389,7 @@ export function validateSkillGroupsIntegrity(
 
   for (const group of groups) {
     const rawActive = group.activeNameEn || group.activeNamePt || group.activeId;
-    const activeKey = normalizeGemLookupKey(rawActive);
+    const activeKey = getSkillGroupIdentityKey(group);
     const innateGranted =
       isInnateGrantedSkill(group.activeId || "") ||
       isInnateGrantedSkill(group.activeNameEn || "");

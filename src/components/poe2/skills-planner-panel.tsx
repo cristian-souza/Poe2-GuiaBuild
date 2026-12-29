@@ -22,15 +22,18 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { OFFICIAL_COMMUNITY_LINKS } from "@/data/poe2-catalog";
 import {
   parseBuildSkillsList,
   parseMetadataGemId,
+  serializeParsedSkillGroups,
   type ParsedSkillGroupItem,
   type Poe2BuildSkillEntry,
 } from "@/lib/poe2-build-export";
 import { getItemIconUrls } from "@/lib/poe2-assets";
 import { useOfficialIconMapReady } from "@/lib/use-icon-map";
 import {
+  countSocketableSkillGroups,
   MAX_SKILL_GROUPS_POE2,
   MAX_SUPPORTS_PER_SKILL_POE2,
   lookupGemInCatalog,
@@ -46,12 +49,7 @@ import { GameAssetImage } from "./game-asset-image";
 export function skillGroupsToBuildEntries(
   groups: ParsedSkillGroupItem[]
 ): Poe2BuildSkillEntry[] {
-  return groups.map((g) => ({
-    id: g.activeId || g.activeNameEn,
-    ...(g.supports.length > 0
-      ? { support_skills: g.supports.map((s) => ({ id: s.id || s.nameEn })) }
-      : {}),
-  }));
+  return serializeParsedSkillGroups(groups);
 }
 
 interface GemsApiResponse {
@@ -93,6 +91,19 @@ const ATTR_STYLES: Record<
     border: "border-[#f2bf43]/40",
   },
 };
+
+function parseLevelInterval(
+  value: string
+): [number, number] | number | undefined {
+  const normalized = value
+    .replace(/^\s*(?:lv|lvl|nv\.?|nível)\s*/i, "")
+    .replace(/[–—]/g, "-")
+    .trim();
+  const range = /^(\d+)\s*-\s*(\d+)$/.exec(normalized);
+  if (range) return [Number(range[1]), Number(range[2])];
+  const singleLevel = /^(\d+)\+?$/.exec(normalized);
+  return singleLevel ? Number(singleLevel[1]) : undefined;
+}
 
 const TAG_LABELS_PT: Record<string, string> = {
   Spell: "Feitiço (Spell)",
@@ -234,7 +245,8 @@ export function SkillsPlannerPanel({
 
   // Estado dos filtros do catálogo de Gemas & Suportes
   const [catalogKind, setCatalogKind] = useState<"gem" | "support">("gem");
-  const [classOnly, setClassOnly] = useState<boolean>(Boolean(activeClassId));
+  const [prioritizeClassAffinity, setPrioritizeClassAffinity] =
+    useState<boolean>(Boolean(activeClassId));
   const [attrFilter, setAttrFilter] = useState<
     "all" | "STR" | "DEX" | "INT" | "SPIRIT"
   >("all");
@@ -250,10 +262,10 @@ export function SkillsPlannerPanel({
     ? translateClassNamePt(activeClassId)
     : "";
 
-  // Reativa o filtro de classe ao trocar de classe na Árvore de Habilidades
+  // Reativa a priorização por afinidade ao trocar de classe na Árvore de Habilidades
   useEffect(() => {
     if (activeClassId) {
-      setClassOnly(true);
+      setPrioritizeClassAffinity(true);
       setLimit(36);
     }
   }, [activeClassId]);
@@ -306,7 +318,7 @@ export function SkillsPlannerPanel({
     });
     if (activeClassId) {
       qs.set("classId", activeClassId);
-      if (classOnly) qs.set("classOnly", "1");
+      if (prioritizeClassAffinity) qs.set("classAffinity", "1");
     }
     if (tagFilter) qs.set("tag", tagFilter);
     if (debouncedSearch) qs.set("q", debouncedSearch);
@@ -350,7 +362,7 @@ export function SkillsPlannerPanel({
     debouncedSearch,
     limit,
     activeClassId,
-    classOnly,
+    prioritizeClassAffinity,
   ]);
 
   // Resolve todas as gemas/suportes atuais da build contra o catálogo oficial para integridade
@@ -426,7 +438,7 @@ export function SkillsPlannerPanel({
     nameEn: string;
     namePt: string;
   }) => {
-    if (groups.length >= MAX_SKILL_GROUPS_POE2) {
+    if (countSocketableSkillGroups(groups) >= MAX_SKILL_GROUPS_POE2) {
       notify(
         "error",
         `Limite atingido: no Path of Exile 2 você pode equipar no máximo ${MAX_SKILL_GROUPS_POE2} habilidades ativas.`
@@ -529,9 +541,16 @@ export function SkillsPlannerPanel({
   };
 
   const handleLevelRangeChange = (groupId: string, levelRange: string) => {
+    const levelInterval = parseLevelInterval(levelRange);
     onChange(
       groups.map((g) =>
-        g.id === groupId ? { ...g, levelRange: levelRange || undefined } : g
+        g.id === groupId
+          ? {
+              ...g,
+              levelRange: levelRange || undefined,
+              levelInterval,
+            }
+          : g
       )
     );
   };
@@ -633,7 +652,7 @@ export function SkillsPlannerPanel({
     setAttrFilter("all");
     setTagFilter("");
     setPatchFilter("all");
-    setClassOnly(false);
+    setPrioritizeClassAffinity(false);
     setSearchInput("");
     setDebouncedSearch("");
     setLimit(36);
@@ -661,7 +680,15 @@ export function SkillsPlannerPanel({
               Catálogo oficial PoE 2 (Patch 1.0.1)
               {activeClassPt ? ` • Classe ativa: ${activeClassPt}` : ""} •
               Regras oficiais de engaste (até 9 ativas, 5 suportes por habilidade;
-              suportes podem ser reutilizados em habilidades diferentes).
+              suportes podem ser reutilizados em habilidades diferentes).{" "}
+              <a
+                href={OFFICIAL_COMMUNITY_LINKS.patch101PostBr}
+                target="_blank"
+                rel="noreferrer"
+                className="text-[#f2bf43] underline decoration-[#f2bf43]/40 underline-offset-2 hover:text-white"
+              >
+                Notas oficiais
+              </a>
             </p>
           </div>
 
@@ -682,12 +709,12 @@ export function SkillsPlannerPanel({
               Ativas:{" "}
               <strong
                 className={
-                  groups.length > MAX_SKILL_GROUPS_POE2
+                  countSocketableSkillGroups(groups) > MAX_SKILL_GROUPS_POE2
                     ? "text-rose-400"
                     : "text-[#f2bf43]"
                 }
               >
-                {groups.length}/{MAX_SKILL_GROUPS_POE2}
+                {countSocketableSkillGroups(groups)}/{MAX_SKILL_GROUPS_POE2}
               </strong>
             </span>
             <span className="rounded-lg border border-white/10 bg-[#12121f] px-2.5 py-1 font-mono text-[11px] text-[#e2e2ea]">
@@ -836,7 +863,7 @@ export function SkillsPlannerPanel({
           }`}
         >
           <Flame className="h-3.5 w-3.5" />
-          Minhas Skills ({groups.length}/{MAX_SKILL_GROUPS_POE2})
+          Minhas Skills ({countSocketableSkillGroups(groups)}/{MAX_SKILL_GROUPS_POE2})
         </button>
         <button
           type="button"
@@ -1391,21 +1418,29 @@ export function SkillsPlannerPanel({
               />
             </div>
 
-            {/* Filtro por Classe Ativa (sincronizado com a Árvore de Habilidades) */}
+            {/* Prioridade por afinidade de classe (sincronizada com a Árvore de Habilidades) */}
             {activeClassPt && (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-[#f2bf43]/30 bg-[#f2bf43]/10 px-2.5 py-1.5 text-[11px]">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#fde68a]">
+                <label
+                  className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-[#fde68a]"
+                  title="Classe não bloqueia gemas; confira os requisitos de atributo, nível e arma."
+                >
                   <input
                     type="checkbox"
-                    checked={classOnly}
+                    checked={prioritizeClassAffinity}
                     onChange={(e) => {
-                      setClassOnly(e.target.checked);
+                      setPrioritizeClassAffinity(e.target.checked);
                       setLimit(36);
                     }}
+                    aria-describedby="class-affinity-help"
                     className="h-3.5 w-3.5 accent-[#f2bf43]"
                   />
-                  Compatíveis com {activeClassPt}
+                  Priorizar afinidade com {activeClassPt}
                 </label>
+                <span id="class-affinity-help" className="sr-only">
+                  A classe não bloqueia gemas; cumpra os requisitos de
+                  atributo, nível e arma.
+                </span>
                 <span className="font-mono text-[10px] text-[#f2bf43]">
                   {catalogData?.total ?? 0} itens
                 </span>
@@ -1545,7 +1580,8 @@ export function SkillsPlannerPanel({
                   );
                 const isActiveMaxed =
                   catalogKind === "gem" &&
-                  groups.length >= MAX_SKILL_GROUPS_POE2;
+                  countSocketableSkillGroups(groups) >=
+                    MAX_SKILL_GROUPS_POE2;
                 const disabledBtn =
                   catalogKind === "support"
                     ? alreadyInSelectedGroup || !selectedGroup || isSupportFull
@@ -1609,6 +1645,14 @@ export function SkillsPlannerPanel({
                           {entry.explicitsPt[0] && (
                             <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#ceced6]">
                               {entry.explicitsPt[0]}
+                            </p>
+                          )}
+                          {entry.patchChangeNotePt && (
+                            <p
+                              className="mt-0.5 line-clamp-3 text-[10px] leading-snug text-amber-200/90"
+                              title={entry.patchChangeNotePt}
+                            >
+                              {entry.patchChangeNotePt}
                             </p>
                           )}
                         </div>

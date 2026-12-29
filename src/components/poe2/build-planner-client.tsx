@@ -70,6 +70,7 @@ import type {
   GemCatalogEntry,
   SkillIntegrityReport,
 } from "@/lib/poe2-skills-integrity";
+import { countSocketableSkillGroups } from "@/lib/poe2-skills-integrity";
 import type { GearSlotRecommendation } from "@/data/sample-builds";
 import {
   POE2_ACT_STAGES,
@@ -1634,7 +1635,7 @@ export function BuildPlannerClient({
                   : "bg-white/5 text-[#a9a9b8]"
               }`}
             >
-              {skillGroups.length}
+              {countSocketableSkillGroups(skillGroups)}
             </span>
           </button>
 

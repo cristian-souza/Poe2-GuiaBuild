@@ -262,8 +262,8 @@ export function enrichGearSlotsWithCatalog(slots: GearSlotRecommendation[]): {
 }
 
 /**
- * Valida e reconcilia habilidades ativas e gemas de suporte de uma build
- * diretamente contra o catálogo oficial GGG da nossa base de dados.
+ * Confere correspondências no catálogo para diagnóstico, preservando os IDs
+ * e os metadados originais das habilidades para não quebrar o round-trip.
  */
 export function validateAndReconcileSkillsWithCatalog(
   rawSkills: Poe2BuildSkillEntry[] | undefined
@@ -305,30 +305,8 @@ export function validateAndReconcileSkillsWithCatalog(
   let matchedSkillsCount = 0;
   const unmatchedSet = new Set<string>();
 
-  const filteredRawSkills = rawSkills.filter((entry) => {
-    const rawId = typeof entry === "string" ? entry : entry?.id || "";
-    return !isInternalNonGemSkill(rawId);
-  });
-
-  const reconciled = filteredRawSkills.map((entry): Poe2BuildSkillEntry => {
-    if (typeof entry === "string") {
-      const activeMatch = entry ? findOfficialGem(entry) : undefined;
-      if (activeMatch) {
-        matchedSkillsCount++;
-        return activeMatch.nameEn;
-      }
-      const parsedEntryName = parseMetadataGemId(entry).nameEn || entry;
-      if (
-        entry &&
-        !isInnateGrantedSkill(entry) &&
-        !isInnateGrantedSkill(parsedEntryName)
-      ) {
-        unmatchedSet.add(parsedEntryName);
-      }
-      return entry;
-    }
-
-    const activeRaw = entry.id || "";
+  const reconciled = rawSkills.map((entry): Poe2BuildSkillEntry => {
+    const activeRaw = typeof entry === "string" ? entry : entry?.id || "";
     const activeMatch = activeRaw ? findOfficialGem(activeRaw) : undefined;
     if (activeMatch) {
       matchedSkillsCount++;
@@ -337,32 +315,26 @@ export function validateAndReconcileSkillsWithCatalog(
       if (
         activeRaw &&
         !isInnateGrantedSkill(activeRaw) &&
-        !isInnateGrantedSkill(parsedActiveName)
+        !isInnateGrantedSkill(parsedActiveName) &&
+        !isInternalNonGemSkill(activeRaw)
       ) {
         unmatchedSet.add(parsedActiveName);
       }
     }
 
-    const supports = Array.isArray(entry.support_skills)
-      ? entry.support_skills.map((sup) => {
-          const supRaw = sup.id || "";
-          const supMatch = supRaw ? findOfficialGem(supRaw) : undefined;
-          if (supMatch) {
-            matchedSkillsCount++;
-            return { ...sup, id: supMatch.nameEn };
-          }
-          if (supRaw) {
-            unmatchedSet.add(parseMetadataGemId(supRaw).nameEn || supRaw);
-          }
-          return sup;
-        })
-      : undefined;
+    if (typeof entry !== "string" && Array.isArray(entry.support_skills)) {
+      for (const sup of entry.support_skills) {
+        const supRaw = sup.id || "";
+        const supMatch = supRaw ? findOfficialGem(supRaw) : undefined;
+        if (supMatch) {
+          matchedSkillsCount++;
+        } else if (supRaw) {
+          unmatchedSet.add(parseMetadataGemId(supRaw).nameEn || supRaw);
+        }
+      }
+    }
 
-    return {
-      ...entry,
-      id: activeMatch ? activeMatch.nameEn : entry.id,
-      ...(supports ? { support_skills: supports } : {}),
-    };
+    return entry;
   });
 
   return {
@@ -373,9 +345,8 @@ export function validateAndReconcileSkillsWithCatalog(
 }
 
 /**
- * Sempre que uma build salva é carregada do banco de dados, valida e reconcilia
- * equipamentos, habilidades ativas e suportes contra o catálogo oficial atual,
- * garantindo zero divergência com a nossa base de dados.
+ * Enriquece os equipamentos encontrados no catálogo e diagnostica habilidades
+ * sem substituir IDs nem descartar entradas não reconhecidas.
  */
 export function reconcileRawBuildJsonWithCatalog(raw: unknown): {
   rawBuildJson: unknown;

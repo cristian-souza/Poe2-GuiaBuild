@@ -13,6 +13,11 @@ import type { ActStageId } from "@/data/poe2-acts-guide";
 import overrideToBaseGameIdMap from "@/data/generated/poe2-override-to-base-gameid.json";
 import nodeIdToGameIdMap from "@/data/generated/poe2-nodeid-to-gameid.json";
 import gemMetadataMapJson from "@/data/generated/poe2-gem-metadata-map.json";
+import {
+  isInnateGrantedSkill,
+  MAX_SKILL_GROUPS_POE2,
+  MAX_SUPPORTS_PER_SKILL_POE2,
+} from "@/lib/poe2-skills-integrity";
 import { createZipArchive } from "@/lib/zip-builder";
 
 const OVERRIDE_TO_BASE_PASSIVE_ID = overrideToBaseGameIdMap as Record<
@@ -21,8 +26,17 @@ const OVERRIDE_TO_BASE_PASSIVE_ID = overrideToBaseGameIdMap as Record<
 >;
 
 const NODE_ID_TO_BASE_GAME_ID = nodeIdToGameIdMap as Record<string, string>;
+const OFFICIAL_PASSIVE_GAME_IDS = new Set(
+  [
+    ...Object.values(NODE_ID_TO_BASE_GAME_ID),
+    ...Object.values(OVERRIDE_TO_BASE_PASSIVE_ID),
+  ].map((id) => id.toLowerCase())
+);
 
 const OFFICIAL_GEM_METADATA_MAP = gemMetadataMapJson as Record<string, string>;
+const OFFICIAL_GEM_METADATA_IDS = new Set(
+  Object.values(OFFICIAL_GEM_METADATA_MAP).map((id) => id.toLowerCase())
+);
 
 /**
  * Converte IDs numéricos da árvore (ex.: "10192") ou IDs de `skillOverrides`
@@ -75,10 +89,14 @@ export interface ParsedSkillGroupItem {
   activeNameEn: string;
   activeNamePt: string;
   levelRange?: string;
+  levelInterval?: [number, number] | number;
+  additionalText?: string;
   supports: Array<{
     id: string;
     nameEn: string;
     namePt: string;
+    levelInterval?: [number, number] | number;
+    additionalText?: string;
   }>;
 }
 
@@ -127,6 +145,16 @@ export interface OfficialGameBuildFileSchema {
   passives: OfficialGameBuildPassive[];
   skills?: OfficialGameBuildSkill[];
   inventory_slots?: OfficialGameBuildInventorySlot[];
+}
+
+export class BuildExportValidationError extends Error {
+  readonly issues: string[];
+
+  constructor(issues: string[]) {
+    super(`Não foi possível exportar a build: ${issues.join("; ")}`);
+    this.name = "BuildExportValidationError";
+    this.issues = issues;
+  }
 }
 
 export interface Poe2BuildFileSchema {
@@ -552,6 +580,12 @@ export function resolveOfficialGemMetadataId(rawId?: string | null): string | nu
 
   const lower = trimmed.toLowerCase().replace(/\s{2,}/g, " ");
 
+  // Canonical game IDs must win over PoB keys that happen to have the same text.
+  if (/^Metadata\/Items\/Gems?\//i.test(trimmed)) {
+    if (OFFICIAL_GEM_METADATA_IDS.has(lower)) return trimmed;
+    return OFFICIAL_GEM_METADATA_MAP[lower] ?? null;
+  }
+
   // 1. Lookup direto no mapa oficial (cobre nomes EN, tiers I-V e chaves sintéticas do PoB)
   if (OFFICIAL_GEM_METADATA_MAP[lower]) {
     return OFFICIAL_GEM_METADATA_MAP[lower];
@@ -560,12 +594,7 @@ export function resolveOfficialGemMetadataId(rawId?: string | null): string | nu
     return LEGACY_GEM_NAME_ALIASES[lower];
   }
 
-  // 2. Se já está no formato oficial `Metadata/Items/Gem(s)/...`, preserva
-  if (/^Metadata\/Items\/Gems?\//i.test(trimmed)) {
-    return trimmed;
-  }
-
-  // 3. Remove sufixo de tier " I" (ex: "Brutality I" -> "brutality")
+  // 2. Remove sufixo de tier " I" (ex: "Brutality I" -> "brutality")
   const withoutTierOne = lower.replace(/\s+i$/i, "").trim();
   if (OFFICIAL_GEM_METADATA_MAP[withoutTierOne]) {
     return OFFICIAL_GEM_METADATA_MAP[withoutTierOne];
@@ -574,7 +603,7 @@ export function resolveOfficialGemMetadataId(rawId?: string | null): string | nu
     return LEGACY_GEM_NAME_ALIASES[withoutTierOne];
   }
 
-  // 4. Fallback para tiers maiores (II/III/IV/V) caso só exista o base no mapa
+  // 3. Fallback para tiers maiores (II/III/IV/V) caso só exista o base no mapa
   const withoutAnyTier = lower.replace(/\s+(i|ii|iii|iv|v)$/i, "").trim();
   if (OFFICIAL_GEM_METADATA_MAP[withoutAnyTier]) {
     return OFFICIAL_GEM_METADATA_MAP[withoutAnyTier];
@@ -704,6 +733,8 @@ function toOfficialGameInventorySlot(
 export function toGameCompatiblePoe2BuildObject(
   raw: Poe2BuildFileSchema
 ): OfficialGameBuildFileSchema {
+  const issues: string[] = [];
+
   // 1. Passivas: sempre como objetos `{ id, level_interval?, weapon_set?, additional_text? }`
   //    convertendo eventuais IDs de skillOverrides (ex: witch_start2 -> sorcerer_start2) para o nó base da árvore.
   const passives: OfficialGameBuildPassive[] = [];
@@ -743,22 +774,53 @@ export function toGameCompatiblePoe2BuildObject(
         }
       }
     }
-    if (!passiveObj || seenPassives.has(passiveObj.id)) continue;
+    if (!passiveObj) {
+      if (entry) issues.push("há uma passiva sem identificador exportável");
+      continue;
+    }
+    if (!OFFICIAL_PASSIVE_GAME_IDS.has(passiveObj.id.toLowerCase())) {
+      issues.push(`a passiva "${passiveObj.id}" não existe na árvore oficial`);
+      continue;
+    }
+    if (seenPassives.has(passiveObj.id)) continue;
     seenPassives.add(passiveObj.id);
     passives.push(passiveObj);
   }
 
   // 2. Skills: apenas IDs oficiais `Metadata/Items/...`
   const skills: OfficialGameBuildSkill[] = [];
-  for (const entry of Array.isArray(raw.skills) ? raw.skills : []) {
+  const rawSkills = Array.isArray(raw.skills) ? raw.skills : [];
+  const socketableSkillsCount = rawSkills.filter((entry) => {
+    const id = typeof entry === "string" ? entry : entry?.id || "";
+    return !isInnateGrantedSkill(id) &&
+      !isInnateGrantedSkill(parseMetadataGemId(id).nameEn);
+  }).length;
+  if (socketableSkillsCount > MAX_SKILL_GROUPS_POE2) {
+    issues.push(
+      `a build possui ${socketableSkillsCount} habilidades que ocupam espaço de gema; o limite é ${MAX_SKILL_GROUPS_POE2}`
+    );
+  }
+
+  for (const entry of rawSkills) {
     const rawId =
       typeof entry === "string"
         ? entry
         : entry && typeof entry === "object"
           ? entry.id
           : "";
+    if (!rawId) {
+      issues.push("há uma habilidade ativa sem identificador");
+      continue;
+    }
     const resolvedId = resolveOfficialGemMetadataId(rawId);
-    if (!resolvedId) continue;
+    if (!resolvedId) {
+      issues.push(`a habilidade ativa "${rawId}" não foi reconhecida`);
+      continue;
+    }
+    if (/\/SupportGem/i.test(resolvedId)) {
+      issues.push(`"${rawId}" é uma Gema de Suporte, não uma habilidade ativa`);
+      continue;
+    }
 
     const skillObj: OfficialGameBuildSkill = { id: resolvedId };
     if (entry && typeof entry === "object") {
@@ -776,7 +838,13 @@ export function toGameCompatiblePoe2BuildObject(
         skillObj.additional_text = entry.additional_text.trim();
       }
       if (Array.isArray(entry.support_skills) && entry.support_skills.length > 0) {
+        if (entry.support_skills.length > MAX_SUPPORTS_PER_SKILL_POE2) {
+          issues.push(
+            `"${parseMetadataGemId(rawId).nameEn}" possui ${entry.support_skills.length} suportes; o limite é ${MAX_SUPPORTS_PER_SKILL_POE2}`
+          );
+        }
         const mappedSupports: OfficialGameBuildSkillSupport[] = [];
+        const seenSupportTypes = new Set<string>();
         for (const sup of entry.support_skills) {
           const supRawId =
             typeof sup === "string"
@@ -785,7 +853,29 @@ export function toGameCompatiblePoe2BuildObject(
                 ? sup.id
                 : "";
           const resolvedSupId = resolveOfficialGemMetadataId(supRawId);
-          if (!resolvedSupId) continue;
+          if (!resolvedSupId) {
+            issues.push(
+              `o suporte "${supRawId || "(sem identificador)"}" de "${parseMetadataGemId(rawId).nameEn}" não foi reconhecido`
+            );
+            continue;
+          }
+          if (!/\/SupportGem/i.test(resolvedSupId)) {
+            issues.push(
+              `"${supRawId}" não é um identificador de Gema de Suporte`
+            );
+            continue;
+          }
+          const supportType = parseMetadataGemId(supRawId).nameEn
+            .toLowerCase()
+            .replace(/\s+(i|ii|iii|iv|v)$/i, "")
+            .trim();
+          if (seenSupportTypes.has(supportType)) {
+            issues.push(
+              `"${parseMetadataGemId(rawId).nameEn}" possui o suporte "${supportType}" duplicado`
+            );
+            continue;
+          }
+          seenSupportTypes.add(supportType);
           const supObj: OfficialGameBuildSkillSupport = { id: resolvedSupId };
           if (sup && typeof sup === "object") {
             if (
@@ -819,15 +909,30 @@ export function toGameCompatiblePoe2BuildObject(
     ? raw.inventory_slots
     : []) {
     const converted = toOfficialGameInventorySlot(slot);
-    if (!converted) continue;
+    if (!converted) {
+      issues.push(
+        `o equipamento no espaço "${slot.slotId || "desconhecido"}" não possui mapeamento para o formato oficial`
+      );
+      continue;
+    }
     const posKey = `${converted.inventory_id}:${converted.slot_x}:${converted.slot_y}`;
-    if (seenSlotPos.has(posKey)) continue;
+    if (seenSlotPos.has(posKey)) {
+      issues.push(`há mais de um equipamento no mesmo espaço (${posKey})`);
+      continue;
+    }
     seenSlotPos.add(posKey);
     inventorySlots.push(converted);
   }
 
   const officialAscendancy = resolveOfficialAscendancyId(raw.ascendancy);
+  if (raw.ascendancy?.trim() && !officialAscendancy) {
+    issues.push(`a ascendência "${raw.ascendancy}" não foi reconhecida`);
+  }
   const publicLink = sanitizePublicBuildLink(raw.link);
+
+  if (issues.length > 0) {
+    throw new BuildExportValidationError(issues);
+  }
 
   const output: OfficialGameBuildFileSchema = {
     name: cleanBuildDisplayName(raw.name || "Minha Build PoE 2"),
@@ -1203,6 +1308,7 @@ const GEM_NAMES_PT: Record<string, string> = {
   blink: "Teletransporte",
   spark: "Centelha",
   cyclone: "Ciclone",
+  bloodthirst: "Sede de Sangue",
   "cast on critical": "Conjurar ao Causar Golpe Crítico",
   "herald of ice": "Arauto do Gelo",
   "herald of ash": "Arauto das Cinzas",
@@ -1257,6 +1363,17 @@ export function parseMetadataGemId(rawId: string): {
   nameEn: string;
   namePt: string;
 } {
+  const normalizedMetadataId = rawId
+    .trim()
+    .toLowerCase()
+    .replace("/gem/", "/gems/");
+  const metadataNameOverrides: Record<string, string> = {
+    "metadata/items/gems/skillgemskeletalwarrior": "Skeletal Sniper",
+    "metadata/items/gems/skillgemskeletalwarriorweaponskill":
+      "Skeletal Warrior",
+    "metadata/items/gems/supportgembloodrage": "Bloodthirst",
+  };
+  const metadataNameOverride = metadataNameOverrides[normalizedMetadataId];
   const cleaned = rawId
     .replace(/^Metadata\/Items\/Gems?\//i, "")
     .replace(/^(SkillGem|SupportGem|SpiritGem|MetaGem)/i, "")
@@ -1272,7 +1389,7 @@ export function parseMetadataGemId(rawId: string): {
     .replace(/\s{2,}/g, " ")
     .trim();
 
-  const nameEn = cleaned || rawId;
+  const nameEn = (metadataNameOverride ?? cleaned) || rawId;
   const INNATE_PT: Record<string, string> = {
     "skeletal warrior": "Guerreiro Descarnado",
     "summon infernal hound": "Invocar Cão Infernal",
@@ -1293,6 +1410,41 @@ export function parseMetadataGemId(rawId: string): {
     (GEM_NAMES_PT[baseLower] ? `${GEM_NAMES_PT[baseLower]}${tierSuffix}` : undefined) ??
     nameEn;
   return { nameEn, namePt };
+}
+
+function readBuildLevelInterval(
+  value: unknown
+): [number, number] | number | undefined {
+  if (
+    Array.isArray(value) &&
+    value.length >= 2 &&
+    typeof value[0] === "number" &&
+    Number.isFinite(value[0]) &&
+    typeof value[1] === "number" &&
+    Number.isFinite(value[1])
+  ) {
+    return [value[0], value[1]];
+  }
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return undefined;
+}
+
+function getSkillIdentityKey(
+  rawId: string,
+  levelInterval?: [number, number] | number
+): string {
+  const resolvedId = resolveOfficialGemMetadataId(rawId);
+  const identity =
+    resolvedId?.toLowerCase() ??
+    rawId
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const intervalKey = Array.isArray(levelInterval)
+    ? `${levelInterval[0]}-${levelInterval[1]}`
+    : (levelInterval ?? "");
+  return `${identity}::${intervalKey}`;
 }
 
 export function parseBuildSkillsList(
@@ -1320,12 +1472,12 @@ export function parseBuildSkillsList(
       const rawId = typeof rec.id === "string" ? rec.id.trim() : "";
       if (!rawId) continue;
       const { nameEn, namePt } = parseMetadataGemId(rawId);
-
+      const levelInterval = readBuildLevelInterval(rec.level_interval);
       let levelRange: string | undefined;
-      if (Array.isArray(rec.level_interval) && rec.level_interval.length >= 2) {
-        levelRange = `Lv ${rec.level_interval[0]}–${rec.level_interval[1]}`;
-      } else if (typeof rec.level_interval === "number") {
-        levelRange = `Lv ${rec.level_interval}+`;
+      if (Array.isArray(levelInterval)) {
+        levelRange = `Lv ${levelInterval[0]}–${levelInterval[1]}`;
+      } else if (typeof levelInterval === "number") {
+        levelRange = `Lv ${levelInterval}+`;
       }
 
       const rawSupports = Array.isArray(rec.support_skills)
@@ -1341,10 +1493,23 @@ export function parseBuildSkillsList(
                 : "";
           if (!sid) return null;
           const parsedSup = parseMetadataGemId(sid);
+          const supportRecord =
+            s && typeof s === "object"
+              ? (s as Record<string, unknown>)
+              : undefined;
+          const supportLevelInterval = readBuildLevelInterval(
+            supportRecord?.level_interval
+          );
           return {
             id: sid,
             nameEn: parsedSup.nameEn,
             namePt: parsedSup.namePt,
+            ...(supportLevelInterval !== undefined
+              ? { levelInterval: supportLevelInterval }
+              : {}),
+            ...(typeof supportRecord?.additional_text === "string"
+              ? { additionalText: supportRecord.additional_text }
+              : {}),
           };
         })
         .filter((s): s is NonNullable<typeof s> => s !== null);
@@ -1355,6 +1520,10 @@ export function parseBuildSkillsList(
         activeNameEn: nameEn,
         activeNamePt: namePt,
         levelRange,
+        ...(levelInterval !== undefined ? { levelInterval } : {}),
+        ...(typeof rec.additional_text === "string"
+          ? { additionalText: rec.additional_text }
+          : {}),
         supports,
       });
     }
@@ -1366,12 +1535,7 @@ export function parseBuildSkillsList(
   const order: string[] = [];
 
   for (const g of groups) {
-    const key = g.activeNameEn
-      .toLowerCase()
-      .replace(/\bweapon\s+skill\b/g, "")
-      .replace(/\bascendancy\b/g, "")
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
+    const key = getSkillIdentityKey(g.activeId, g.levelInterval);
 
     const prev = consolidated.get(key);
     if (!prev) {
@@ -1398,10 +1562,8 @@ export function parseBuildSkillsList(
         .trim();
       if (!sk) continue;
       if (!seenSup.has(sk)) {
-        if (mergedSups.length < 5) {
-          mergedSups.push(sup);
-          seenSup.add(sk);
-        }
+        mergedSups.push(sup);
+        seenSup.add(sk);
       } else {
         // Atualiza se o suporte veio com tier/nome mais novo
         const idx = mergedSups.findIndex(
@@ -1412,8 +1574,15 @@ export function parseBuildSkillsList(
               .replace(/[^a-z0-9]+/g, " ")
               .trim() === sk
         );
-        if (idx >= 0 && mergedSups[idx].nameEn !== sup.nameEn) {
-          mergedSups[idx] = sup;
+        if (idx >= 0) {
+          mergedSups[idx] = {
+            ...mergedSups[idx],
+            ...sup,
+            levelInterval:
+              sup.levelInterval ?? mergedSups[idx].levelInterval,
+            additionalText:
+              sup.additionalText ?? mergedSups[idx].additionalText,
+          };
         }
       }
     }
@@ -1421,11 +1590,38 @@ export function parseBuildSkillsList(
     consolidated.set(key, {
       ...prev,
       levelRange: g.levelRange || prev.levelRange,
+      levelInterval: g.levelInterval ?? prev.levelInterval,
+      additionalText: g.additionalText ?? prev.additionalText,
       supports: mergedSups,
     });
   }
 
   return order.map((k) => consolidated.get(k)!);
+}
+
+export function serializeParsedSkillGroups(
+  groups: ParsedSkillGroupItem[]
+): Poe2BuildSkillEntry[] {
+  return groups.map((group) => ({
+    id: group.activeId || group.activeNameEn,
+    ...(group.levelInterval !== undefined
+      ? { level_interval: group.levelInterval }
+      : {}),
+    ...(group.additionalText ? { additional_text: group.additionalText } : {}),
+    ...(group.supports.length > 0
+      ? {
+          support_skills: group.supports.map((support) => ({
+            id: support.id || support.nameEn,
+            ...(support.levelInterval !== undefined
+              ? { level_interval: support.levelInterval }
+              : {}),
+            ...(support.additionalText
+              ? { additional_text: support.additionalText }
+              : {}),
+          })),
+        }
+      : {}),
+  }));
 }
 
 export interface ParsedPoe2BuildResult {
@@ -1922,7 +2118,11 @@ export function parseOfficialPoe2BuildJson(
     typeof obj.active_act === "string" &&
     validActs.includes(obj.active_act as ActStageId)
       ? (obj.active_act as ActStageId)
-      : "act1";
+      : detectActStageFromBuildMeta(
+            fallbackName ?? "",
+            name,
+            obj as Partial<Poe2BuildFileSchema>
+          ).stageId ?? "act1";
 
   const rawInvSource =
     obj.inventory_slots ?? obj.gearSlots ?? obj.equipment ?? obj.items;

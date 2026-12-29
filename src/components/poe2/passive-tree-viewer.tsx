@@ -1441,22 +1441,33 @@ export function PassiveTreeViewer({
   };
 
   const handleDownloadBuildFile = () => {
-    const params = getBuildExportParams();
-    const { filename, passiveCount, isZip, actCount } =
-      downloadPoe2BuildFile(params);
-    setLastAddedToast({
-      id: Date.now(),
-      nodeName: isZip
-        ? `ZIP salvo: ${filename} (${actCount} ${actCount === 1 ? "ato" : "atos"})`
-        : `Arquivo salvo: ${filename}`,
-      pointsAdded: passiveCount,
-      attrs: { str: 0, dex: 0, int: 0 },
-      highlights: [
-        isZip
-          ? "Extraia os arquivos .build de cada ato para: Documentos\\My Games\\Path of Exile 2\\BuildPlanner\\"
-          : "Copie para: Documentos\\My Games\\Path of Exile 2\\BuildPlanner\\",
-      ],
-    });
+    try {
+      const params = getBuildExportParams();
+      const { filename, passiveCount, isZip, actCount } =
+        downloadPoe2BuildFile(params);
+      setProfileSaveMsg(null);
+      setLastAddedToast({
+        id: Date.now(),
+        nodeName: isZip
+          ? `ZIP salvo: ${filename} (${actCount} ${actCount === 1 ? "ato" : "atos"})`
+          : `Arquivo salvo: ${filename}`,
+        pointsAdded: passiveCount,
+        attrs: { str: 0, dex: 0, int: 0 },
+        highlights: [
+          isZip
+            ? "Extraia os arquivos .build de cada ato para: Documentos\\My Games\\Path of Exile 2\\BuildPlanner\\"
+            : "Copie para: Documentos\\My Games\\Path of Exile 2\\BuildPlanner\\",
+        ],
+      });
+    } catch (error) {
+      setProfileSaveMsg({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível exportar a build.",
+      });
+    }
   };
 
   useEffect(() => {
@@ -1659,8 +1670,14 @@ export function PassiveTreeViewer({
       await navigator.clipboard.writeText(content);
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 1800);
-    } catch {
-      // ignorar
+    } catch (error) {
+      setProfileSaveMsg({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível copiar o arquivo .build.",
+      });
     }
   };
 
