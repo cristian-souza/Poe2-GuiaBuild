@@ -934,14 +934,14 @@ export function SkillsPlannerPanel({
                   }`}
                 >
                   {/* Cabeçalho da Gema Ativa */}
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3">
+                  <div className="flex flex-col gap-2 border-b border-white/10 pb-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         setSelectedGroupId(group.id);
                       }}
-                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                      className="flex w-full min-w-0 items-center gap-3 text-left sm:w-auto sm:flex-1"
                     >
                       <div
                         className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border bg-[#0d111b] p-1.5 ${attrStyle.border}`}
@@ -958,7 +958,7 @@ export function SkillsPlannerPanel({
                           <span className="font-mono text-[10px] text-[#7f7f94]">
                             #{gIdx + 1}
                           </span>
-                          <p className="truncate font-display text-sm font-bold text-white">
+                          <p className="min-w-0 basis-full whitespace-normal break-words font-display text-base font-bold leading-snug text-white sm:flex-1 sm:basis-auto sm:text-sm">
                             {activeMeta?.namePt || group.activeNamePt}
                           </p>
                           {activeMeta?.attribute && (
@@ -983,7 +983,7 @@ export function SkillsPlannerPanel({
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-[#a9a9b8]">
+                        <p className="mt-0.5 whitespace-normal break-words font-mono text-[11px] leading-snug text-[#a9a9b8]">
                           {group.activeNameEn}
                           {activeMeta?.spiritCost
                             ? ` • ${activeMeta.spiritCost} Espírito`
@@ -995,7 +995,7 @@ export function SkillsPlannerPanel({
                     {/* Controles da Habilidade */}
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="flex shrink-0 items-center gap-1.5 sm:gap-1"
+                      className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-1"
                     >
                       <input
                         type="text"
@@ -1142,7 +1142,7 @@ export function SkillsPlannerPanel({
                                   : "border-white/10 bg-[#10101c]"
                             }`}
                           >
-                            <div className="flex min-w-0 items-start gap-2">
+                            <div className="flex min-w-0 flex-1 items-start gap-2">
                               <div
                                 className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded border bg-[#090912] p-0.5 ${supAttr.border}`}
                               >
@@ -1153,9 +1153,9 @@ export function SkillsPlannerPanel({
                                   className="max-h-full max-w-full object-contain"
                                 />
                               </div>
-                              <div className="min-w-0">
+                              <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1">
-                                  <p className="truncate text-xs font-semibold text-white">
+                                  <p className="min-w-0 basis-full whitespace-normal break-words text-xs font-semibold leading-snug text-white sm:basis-auto">
                                     {supMeta?.namePt || sup.namePt}
                                   </p>
                                   {supMeta?.attribute && (
@@ -1166,7 +1166,7 @@ export function SkillsPlannerPanel({
                                     </span>
                                   )}
                                 </div>
-                                <p className="truncate font-mono text-[10px] text-[#94a3b8]">
+                                <p className="whitespace-normal break-words font-mono text-[10px] leading-snug text-[#94a3b8]">
                                   {supMeta?.nameEn ?? sup.nameEn}
                                 </p>
                                 {supMeta?.explicitsPt[0] && (
@@ -1561,7 +1561,7 @@ export function SkillsPlannerPanel({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-start gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
                         <div
                           className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-[#090912] p-1 ${attrStyle.border}`}
                         >
@@ -1572,9 +1572,9 @@ export function SkillsPlannerPanel({
                             className="max-h-full max-w-full object-contain"
                           />
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <p className="truncate text-xs font-bold text-white">
+                            <p className="min-w-0 basis-full whitespace-normal break-words text-xs font-bold leading-snug text-white sm:flex-1 sm:basis-auto">
                               {entry.namePt}
                             </p>
                             {entry.attribute && (
@@ -1595,7 +1595,7 @@ export function SkillsPlannerPanel({
                               </span>
                             )}
                           </div>
-                          <p className="truncate font-mono text-[10px] text-[#94a3b8]">
+                          <p className="whitespace-normal break-words font-mono text-[10px] leading-snug text-[#94a3b8]">
                             {entry.nameEn}
                             {entry.spiritCost
                               ? ` • ${entry.spiritCost} Espírito`
