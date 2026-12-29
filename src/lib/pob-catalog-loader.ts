@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { GAME_ENTITIES_DB, type GameEntityItem } from "@/data/poe2-catalog";
+import {
+  GAME_ENTITIES_DB,
+  PATCH_101_GEM_CHANGE_NOTES_PT,
+  PATCH_101_GEM_NAME_OVERRIDES_PT,
+  type GameEntityItem,
+} from "@/data/poe2-catalog";
 import { translateItemModToPt } from "@/lib/poe2-item-mods-i18n";
 import type { OfficialGggCatalogFile } from "../../scripts/sync-poe2-official";
 import type { SyncedPobCatalogFile, SyncedPobEntity } from "../../scripts/sync-poe2-pob";
@@ -60,12 +65,11 @@ function sanitizeExplicitLines(lines: string[]): string[] {
 }
 
 /**
- * Carrega o catálogo 100% OFICIAL da Grinding Gear Games (`poe2-official-catalog.json`:
- * www.pathofexile.com/api/trade2/data/items + br.pathofexile.com/api/trade2/data/items + static).
+ * Carrega itens da API oficial da Grinding Gear Games e complementa gemas ausentes
+ * com dados comunitários do PoE2DB.
  *
- * Nenhum item fora da API oficial da GGG é inserido no catálogo.
- * Metadados técnicos locais (atributos, tags, propriedades, requisitos, implicits, explicits)
- * são usados apenas para enriquecer os itens que existem oficialmente na API da GGG.
+ * Metadados do Path of Building e do PoE2DB também podem enriquecer as entradas;
+ * esses dados complementares não são apresentados como fonte oficial da GGG.
  */
 export function loadMergedPoe2Catalog() {
   if (cachedCatalog) return cachedCatalog;
@@ -157,7 +161,7 @@ export function loadMergedPoe2Catalog() {
       }
     }
 
-    // Traduções oficiais PT-BR (Patch 1.0.1) extraídas de poe2db.tw/pt/Skill_Gems, Support_Gems e Spirit_Gems
+    // Traduções PT-BR complementares (Patch 1.0.1) obtidas do PoE2DB comunitário.
     const poe2dbGemByName = new Map<string, Poe2DbGemEntry>();
     const poe2dbGemBaseByName = new Map<string, Poe2DbGemEntry>();
     let poe2dbAllGems: Poe2DbGemEntry[] = [];
@@ -223,7 +227,11 @@ export function loadMergedPoe2Catalog() {
           curated?.type === "support" ||
           hasRomanTier;
 
-        const resolvedNamePt = poe2dbExact?.namePt || off.namePt;
+        const resolvedNamePt =
+          PATCH_101_GEM_NAME_OVERRIDES_PT[keyLower] ??
+          PATCH_101_GEM_NAME_OVERRIDES_PT[keyWithoutRoman] ??
+          poe2dbExact?.namePt ??
+          off.namePt;
         const poe2dbDesc = poe2dbExact?.descriptionPt || poe2dbBase?.descriptionPt;
         const resolvedAttribute =
           poe2dbExact?.attribute ??
@@ -243,6 +251,10 @@ export function loadMergedPoe2Catalog() {
                       ? "Gema de Suporte Oficial — Path of Exile 2"
                       : "Gema de Habilidade Oficial — Path of Exile 2",
                   ];
+        const patchChangeNotePt =
+          curated?.patchChangeNotePt ??
+          PATCH_101_GEM_CHANGE_NOTES_PT[keyLower] ??
+          PATCH_101_GEM_CHANGE_NOTES_PT[keyWithoutRoman];
 
         seenGemKeys.add(keyLower);
         seenGemKeys.add(keyNorm);
@@ -271,8 +283,9 @@ export function loadMergedPoe2Catalog() {
           officialImageUrl: off.officialImageUrl ?? poe2dbExact?.iconUrl,
           aliases: off.aliases,
           patchCode: "1.0.1",
-          patchStatus: curated?.patchStatus,
-          patchChangeNotePt: curated?.patchChangeNotePt,
+          patchStatus:
+            curated?.patchStatus ?? (patchChangeNotePt ? "changed" : undefined),
+          patchChangeNotePt,
         });
         continue;
       }
@@ -465,7 +478,7 @@ export function loadMergedPoe2Catalog() {
       });
     }
 
-    // Inclui gemas oficiais do poe2db.tw/pt (Patch 1.0.1) ausentes na API trade2 (ex: habilidades de arma/ascendência como Skeletal Warrior e Summon Infernal Hound)
+    // Inclui gemas adicionais do PoE2DB comunitário ausentes na API trade2, como habilidades inatas de arma/ascendência.
     for (const g of poe2dbAllGems) {
       const k = g.nameEn.trim().toLowerCase();
       const kNorm = normDedupKey(g.nameEn);

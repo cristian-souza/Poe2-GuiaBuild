@@ -87,6 +87,7 @@ const FEATURED_TAGS = [
   "Plant",
 ];
 
+// Perfis de afinidade ordenam recomendações; não representam restrições de uso por classe.
 const CLASS_GEM_PROFILES: Record<
   string,
   {
@@ -167,7 +168,9 @@ export async function GET(request: Request) {
   const kind = searchParams.get("kind") ?? "all"; // all | gem | support
   const attribute = searchParams.get("attribute") ?? "all"; // all | STR | DEX | INT | SPIRIT
   const classId = (searchParams.get("classId") ?? "").trim().toLowerCase();
-  const classOnly = searchParams.get("classOnly") === "1";
+  const prioritizeClassAffinity =
+    searchParams.get("classAffinity") === "1" ||
+    searchParams.get("classOnly") === "1";
   const tag = (searchParams.get("tag") ?? "").trim().toLowerCase();
   const patchFilter = searchParams.get("patchFilter") ?? "all"; // all | new | changed
   const q = (searchParams.get("q") ?? "").trim().toLowerCase();
@@ -178,12 +181,6 @@ export async function GET(request: Request) {
 
   // Filtro base (sem kind e attribute, para calcular contadores precisos)
   const searchFiltered = list.filter((entry) => {
-    if (classOnly && classId && CLASS_GEM_PROFILES[classId]) {
-      const score = scoreGemForClass(entry, classId);
-      // Para gemas ativas exige afinidade real com a classe; para suportes exige atributo compatível
-      if (entry.type === "gem" && score < 3) return false;
-      if (entry.type === "support" && score < 2) return false;
-    }
     if (tag) {
       const hasTag = entry.tags.some((t) => t.toLowerCase() === tag);
       if (!hasTag) return false;
@@ -236,7 +233,7 @@ export async function GET(request: Request) {
 
   // Se uma classe está ativa, prioriza no topo as habilidades/suportes mais relevantes para aquela classe
   const orderedFinal =
-    classId && CLASS_GEM_PROFILES[classId] && !q
+    prioritizeClassAffinity && classId && CLASS_GEM_PROFILES[classId] && !q
       ? [...finalFiltered].sort(
           (a, b) => scoreGemForClass(b, classId) - scoreGemForClass(a, classId)
         )

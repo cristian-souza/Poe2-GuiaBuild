@@ -71,10 +71,64 @@ export const PATCHES: PatchInfo[] = [
   },
 ];
 
+// Seleção de mudanças de gemas do Patch 1.0.1; não representa a lista completa das notas.
+export const PATCH_101_GEM_CHANGE_NOTES_PT: Record<string, string> = {
+  "fragmentation rounds":
+    "Custo de Mana reduzido em aproximadamente 10% no Patch 1.0.1.",
+  "ice shards":
+    "Custo de Mana reduzido em aproximadamente 33% no Patch 1.0.1.",
+  "rapid shot":
+    "Custo de Mana reduzido em aproximadamente 50% no Patch 1.0.1.",
+  "galvanic rounds":
+    "Custo de Mana reduzido em aproximadamente 62% no Patch 1.0.1.",
+  "armour piercing rounds":
+    "Custo de Mana reduzido em aproximadamente 59% no Patch 1.0.1.",
+  "shockburst shards":
+    "Custo de Mana reduzido em aproximadamente 20% no Patch 1.0.1.",
+  "streamlined rounds":
+    "Não possui mais Multiplicador de Custo de Mana (antes 120%) no Patch 1.0.1.",
+  "herald of plague":
+    "Ao matar, propaga Veneno para 3–5 inimigos nos níveis de gema 8–20 (antes 1) no Patch 1.0.1.",
+  contagion:
+    "Propaga Veneno para 3–5 inimigos nos níveis de gema 1–20 (antes 1) no Patch 1.0.1.",
+  "concussive trap":
+    "Ao atingir um inimigo Incendiado, dispara projéteis explosivos em vez de um cone de brasas; a explosão mantém o dano e o Solo Incendiado anteriores e ocorre na posição do alvo.",
+  "contingency plan":
+    "Concede +2 armadilhas lançadas (antes +1) no Patch 1.0.1.",
+  multitrap:
+    "Concede +2 armadilhas lançadas (antes +1), reduz o dano em 20% (antes 30%) e aplica −1 à contagem de recargas.",
+  "cluster trap":
+    "Os projéteis-bomba podem ser detonados imediatamente, sem esperar a janela anterior de detonação.",
+  "freezing trap":
+    "Cria um Fragmento de Gelo adicional para cada Empalamento adicional removido pelo acerto.",
+  "fire trap":
+    "Causa 160%–449% do Dano de Ataque nos níveis de gema 5–20 (antes 158%–398%).",
+  "poison trap":
+    "A Explosão de Gás aplica 100% a mais de Magnitude de Inflamabilidade.",
+  detonate:
+    "Agora é uma magia e detona armadilhas em uma grande área ao redor do local selecionado, em vez de todas as suas armadilhas.",
+  "cobra lash":
+    "O Veneno comum passa do primeiro alvo envenenado atingido aos próximos; não remove mais Veneno comum nem aplica Veneno necrótico. Ganha Encadeamentos ao atingir um alvo envenenado (antes ao usar Furtividade) e prioriza alvos ainda não envenenados após atingir um envenenado.",
+  "blade vortex":
+    "Penalidade de Movimento durante a canalização reduzida de 70% para 35%; as lâminas duram um acerto adicional e se desintegram 85% mais devagar contra inimigos Normais e Mágicos (antes 65%).",
+  "shadow extraction":
+    "Ataque pelas Costas causa 197%–374% do Dano de Ataque nos níveis de gema 7–20 (antes 147%–281%).",
+  cyclone:
+    "Causa aproximadamente 28% a mais de Dano base; o tempo mínimo de canalização e a espera antes de poder agir novamente após o uso foram reduzidos.",
+  worldcutter:
+    "Causa 15% a mais de Dano; Poças de Sangue criadas com Aprimoramento Sanguíneo causam 40% a mais de Dano.",
+  "living bomb":
+    "A qualidade agora concede 30% a mais de Magnitude de Incêndio (antes 20% a mais de Magnitude de Inflamabilidade).",
+};
+
+export const PATCH_101_GEM_NAME_OVERRIDES_PT: Record<string, string> = {
+  "streamlined rounds": "Munições Aerodinâmicas",
+};
+
 export const OFFICIAL_COMMUNITY_LINKS = {
   patch101PostBr: "https://pathofexile2.com/br/community/post/24312",
   patchNotesBr: "https://pathofexile2.com/br/community/patch-notes",
-  poe2db101Pt: "https://poe2db.tw/pt/Version_1.0.1",
+  poe2db101: "https://poe2db.tw/us/Version_1.0.1",
   tradeOfficial: "https://www.pathofexile.com/trade2/search/poe2/Standard",
 } as const;
 

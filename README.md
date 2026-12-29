@@ -43,10 +43,8 @@ Plataforma completa de **Path of Exile 2** em Português do Brasil (**pt-BR**) c
   - Enriquecimento automático contra o catálogo oficial do PoE 2 com tradução PT-BR dos itens e reconciliação de skills/suportes.
 
 ### Catálogo Oficial de Itens, Gemas e Bases (`/database`)
-- **4.176 itens oficiais deduplicados** sincronizados da API oficial da GGG (`trade2/data/items`) e do `poe2db.tw/pt/`:
-  - **528 Itens Únicos** (com traduções oficiais PT-BR dos modificadores, requisitos e ícones individuais).
-  - **414 Gemas Ativas** e **718 Gemas de Suporte** (Patch 1.0.1).
-  - **193 Runas & Núcleos d'Alma**, **457 Moedas & Crafting** e **1.866 Bases & Patuás (Charms)**.
+- Catálogo deduplicado de itens sincronizados da API oficial da GGG (`trade2/data/items`), enriquecido com metadados do Path of Building e traduções PT-BR complementares do `poe2db.tw`. Os totais variam entre as fontes e snapshots.
+- Algumas alterações de gemas do Patch 1.0.1 exibem um resumo no catálogo; a lista é parcial. Consulte as [notas oficiais](https://pathofexile2.com/br/community/post/24312). Afinidade de classe apenas prioriza resultados, enquanto atributos e requisitos de arma determinam o uso.
 - Filtros combinados por tipo, categoria de arma/armadura/acessório, raridade, atributo (`STR`, `DEX`, `INT`, `SPIRIT`), novidades do Patch 1.0.1 e busca instantânea em PT-BR ou EN.
 - Botão **Trade EN** em cada card para copiar o nome oficial em inglês para pesquisa direta no Trade do Path of Exile 2.
 

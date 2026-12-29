@@ -113,12 +113,12 @@ export function SiteFooter() {
             </li>
             <li>
               <a
-                href={OFFICIAL_COMMUNITY_LINKS.poe2db101Pt}
+                href={OFFICIAL_COMMUNITY_LINKS.poe2db101}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 hover:text-[#f2bf43]"
               >
-                PoE2DB Versão 1.0.1 (PT-BR)
+                PoE2DB Versão 1.0.1 (EN • fonte comunitária)
                 <ExternalLink className="h-3 w-3" />
               </a>
             </li>
